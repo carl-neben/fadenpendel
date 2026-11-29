@@ -13,12 +13,21 @@ class Display {
             s.draw(cam);
         }
 
+        forceOverlay.elements.clear();
+        velocityOverlay.elements.clear();
+        accelerationOverlay.elements.clear();
+
         for (Body b : env.getBodies()) {
             fill(fillBody);
             stroke(strokeBody);
             if (b == selected) {  }
             cam.strokeWeight(1);
             b.draw(cam);
+
+            if (b.fixed) continue;
+            for (Force f : b.lastForces) {
+                forceOverlay.elements.add(new Arrow(b.position, PVector.mult(f.vector, FORCE_SCALE), f.stroke, f.label));
+            }
         }
 
         if (selected != null) selected.drawBounding(cam, cam.screenToWorld(BOUNDING_BOX_GAP));

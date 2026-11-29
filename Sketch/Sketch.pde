@@ -9,11 +9,20 @@ Camera cam = new Camera();
 Display display = new Display();
 
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
+
+Toggle btnForce = new Toggle();
+Toggle btnVelocity = new Toggle();
+Toggle btnAcceleration = new Toggle();
+
 ScreenSpaceElement controls = new Panel(new Rows(
-  new Columns(new Toggle(), new Label("\\text{Force}")),
-  new Columns(new Toggle(), new Label("\\text{Velocity}")),
-  new Columns(new Toggle(), new Label("\\text{Acceleration}"))
+  new Columns(btnForce, new Label("\\text{Force}")),
+  new Columns(btnVelocity, new Label("\\text{Velocity}")),
+  new Columns(btnAcceleration, new Label("\\text{Acceleration}"))
 ));
+
+WorldSpaceOverlay forceOverlay = new WorldSpaceOverlay();
+WorldSpaceOverlay velocityOverlay = new WorldSpaceOverlay();
+WorldSpaceOverlay accelerationOverlay = new WorldSpaceOverlay();
 
 Selectable selected = null;
 Selectable pselected = null;
@@ -65,6 +74,10 @@ void draw() {
 
   display.draw(cam);
   overlay.drawToScreen(cam);
+  if (btnForce.state) forceOverlay.draw(cam);
+  if (btnVelocity.state) velocityOverlay.draw(cam);
+  if (btnAcceleration.state) accelerationOverlay.draw(cam);
+
   pselected = selected;
 }
 

@@ -8,6 +8,11 @@ final int THEME_TEST = color(50, 205, 50);  // lime
 
 final float THEME_LABEL_SIZE = 14;
 
+// Kräftepfeile: gedämpfte Farben, passend zum schwarz-weißen Rest.
+final int THEME_FORCE_GRAVITY = color(200, 55, 45);   // rot
+final int THEME_FORCE_SPRING  = color(40, 140, 90);   // grün
+final int THEME_FORCE_DRAG    = color(45, 95, 190);   // blau
+
 // von Claude:
 // Aus: weiße Spur, dunkler Knopf links. An: dunkle Spur, weißer Knopf rechts.
 final int   THEME_TOGGLE_STROKE        = color(30);   // Kontur der Spur
