@@ -1,5 +1,6 @@
 final float STEP = 1.0 / (1000.0);
 final float FORCE_SCALE = 0.075;
+final float ACCELERATION_SCALE = 0.1;
 float accumulator = 0.0;
 float speed = 1.0;
 
