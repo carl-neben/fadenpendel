@@ -10,6 +10,10 @@ Camera cam = new Camera();
 Display display = new Display();
 
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
+ScreenSpaceOverlay inspectorOverlay = new ScreenSpaceOverlay();
+
+ScreenSpaceElement inspector = null;
+ScreenSpaceOverlay.Entry inspectorEntry = null;
 
 Toggle btnForce = new Toggle();
 Toggle btnVelocity = new Toggle();
@@ -97,6 +101,8 @@ void draw() {
   if (btnAcceleration.state) accelerationOverlay.draw(cam);
 
   overlay.drawToScreen(cam); // ...dann UI
+  inspectorOverlay.drawToScreen(cam);
+  if (inspectorEntry != null && selected != null) inspectorEntry.offset = PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0));
 
   pselected = selected;
 }
@@ -136,11 +142,42 @@ Spring getSpringAt(PVector world) {
 void mousePressed() {
   focus(null);
   PVector mouseScreen = new PVector(mouseX, mouseY);
+  if (inspectorOverlay.handleMouse(mouseScreen)) return;
   if (overlay.handleMouse(mouseScreen)) return;
+  inspectorOverlay.remove(inspector);
   PVector mouseWorld = cam.screenToWorld(mouseScreen);
   selected = getBodyAt(mouseWorld);
-  if (selected != null) return;
+  if (selected != null) {
+    Body body = (Body) selected;
+    NumberField mass = new NumberField(body.mass);
+    mass.onValue = value -> { body.mass = value; };
+    NumberField radius = new NumberField(body.radius);
+    radius.onValue = value -> { body.radius = value; };
+    inspector = new Panel(new Rows(
+      new Columns(new Label("m="), mass, new Label("\\mathrm{kg}")),
+      new Columns(new Label("r="), radius, new Label("\\mathrm{m}"))
+    ));
+    inspectorEntry = inspectorOverlay.add(inspector, TOP_LEFT, CENTRE_LEFT, PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0)));
+    return;
+  }
   selected = getSpringAt(mouseWorld);
+  if (selected != null) {
+    Spring spring = (Spring) selected;
+    NumberField stiffness = new NumberField(spring.stiffness);
+    stiffness.onValue = value -> { spring.stiffness = value; };
+    NumberField length = new NumberField(spring.length);
+    length.onValue = value -> { spring.length = value; };
+    Label deltaLength = new Label(() -> "" + round(spring.extension() * 10) / 10.0);
+    inspector = new Panel(new Rows(
+      new Columns(new Label("k="), stiffness, new Label("\\frac{\\mathrm{N}}{\\mathrm{m}}")),
+      new Columns(new Label("l_0="), length, new Label("\\mathrm{m}")),
+      new Columns(new Label("\\Delta l="), deltaLength, new Label("\\mathrm{m}"))
+    ));
+    inspectorEntry = inspectorOverlay.add(inspector, TOP_LEFT, CENTRE_LEFT, PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0)));    
+    return;
+  }
+
+  inspector = null;
 }
 
 void mouseDragged() {
@@ -153,6 +190,9 @@ void loadEnvironment(Environment environment) {
   env = environment;
   running = false;
   selected = null;
+  inspectorOverlay.remove(inspector);
+  inspector = null;
+  inspectorEntry = null;
   simTime = 0;
   inpGravity.setValue(env.gravity);    // Feld zeigt, was wirklich gilt
 }

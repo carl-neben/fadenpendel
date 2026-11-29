@@ -148,4 +148,12 @@ class Spring implements Selectable {
         rectMode(CORNER);
         popMatrix();
     }
+
+    PVector attach() {
+        return this.midpoint();
+    }
+
+    float extension() {
+        return length() - length;
+    }
 }
