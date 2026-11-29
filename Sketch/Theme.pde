@@ -25,3 +25,5 @@ final int   THEME_TOGGLE_TRACK_OFF     = color(255);
 final int   THEME_TOGGLE_TRACK_ON      = color(30);
 final int   THEME_TOGGLE_KNOB_OFF      = color(30);
 final int   THEME_TOGGLE_KNOB_ON       = color(255);
+
+final int THEME_FORCE_HAND = color(0, 140, 150);   // petrol

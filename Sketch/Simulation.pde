@@ -73,6 +73,25 @@ void tick(float dt) {
             )); // Gewichtskraft
         }
 
+        if (body == grabbed) {
+            // "Handkraft": gedämpfte Feder vom Körper zur Maus.
+            // k und c hängen von der Masse ab, damit jeder Körper gleich schnell folgt.
+            float omega = TWO_PI * HAND_FREQUENCY;
+            float k = body.mass * omega * omega;               // k = m · ω²
+            float c = 2 * HAND_DAMPING * body.mass * omega;    // c = 2 · ζ · m · ω
+
+            // Zug zur Maus: k · (x_Maus − x)
+            PVector hand = PVector.sub(mouseWorld, body.position).mult(k);
+
+            // Dämpfung der Relativgeschwindigkeit: c · (v_Maus − v)
+            hand.add(PVector.sub(mouseVelocity, body.velocity).mult(c));
+
+            // Begrenzen, damit Fäden bei weit entfernter Maus nicht überdehnt werden
+            hand.limit(HAND_MAX_ACCELERATION * body.mass);
+
+            body.forces.add(new Force(body.position, hand, "F_H", THEME_FORCE_HAND));
+        }
+
         if (btnDrag.state) {
             float velocity = body.velocity.mag();
             float dragFactor = -0.5 * 1.204 * 0.4 * PI * body.radius * body.radius * velocity; // nur 1x velocity, weil body.velocity später multipliziert wird
