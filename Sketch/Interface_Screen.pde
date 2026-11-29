@@ -385,6 +385,7 @@ class NumberField extends TextField {
     boolean isValid() { 
         Float value = parse(text);
         if (value == null) return false;
+        if (!Float.isFinite(value)) return false; // NaN / Infinity
         return this.validate == null || this.validate.test(value);
     }
 
