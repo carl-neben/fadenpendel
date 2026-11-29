@@ -83,11 +83,13 @@ void draw() {
 
   background(THEME_BACKGROUND);
 
-  display.draw(cam);
-  overlay.drawToScreen(cam);
-  if (btnForce.state) forceOverlay.draw(cam);
+  display.draw(cam); // Welt ganz unten...
+  
+  if (btnForce.state) forceOverlay.draw(cam); // ...dann Welt-Overlays
   if (btnVelocity.state) velocityOverlay.draw(cam);
   if (btnAcceleration.state) accelerationOverlay.draw(cam);
+
+  overlay.drawToScreen(cam); // ...dann UI
 
   pselected = selected;
 }

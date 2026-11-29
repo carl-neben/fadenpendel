@@ -85,6 +85,7 @@ class Arrow implements WorldSpaceElement {
         pop();
 
         if (label == null) return;
+        if (len < camera.screenToWorld(20)) return; // Zeichnet Label nur, wenn der Pfeil eine gewisse Größe erreicht
 
         // Label neben die Mitte, auf die Seite von `perp`. Der Pivot ist die
         // gegenüberliegende Seite des Labels: zeigt `perp` nach rechts, liegt
