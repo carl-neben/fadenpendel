@@ -9,9 +9,11 @@ Camera cam = new Camera();
 Display display = new Display();
 
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
-ScreenSpaceElement controls = new Panel(
-  new Columns(new Toggle(), new Label("\\text{Running}"))
-);
+ScreenSpaceElement controls = new Panel(new Rows(
+  new Columns(new Toggle(), new Label("\\text{Force}")),
+  new Columns(new Toggle(), new Label("\\text{Velocity}")),
+  new Columns(new Toggle(), new Label("\\text{Acceleration}"))
+));
 
 Selectable selected = null;
 Selectable pselected = null;

@@ -166,12 +166,20 @@ class Panel extends Container {
 }
 
 class Toggle implements ScreenSpaceElement {
-    final float WIDTH   = 40;
-    final float HEIGHT  = 25;
-    
+    final float WIDTH      = 34;
+    final float HEIGHT     = 18;
+    final float KNOB_INSET = 3;    // Abstand zwischen Knopf und Rand der Spur
+
     boolean state;
 
-    float animation; // Describes the progerssion of the animation, from 0.0 (left) to 1.0 (right)
+    float animation; // Fortschritt der Animation, von 0.0 (aus, links) bis 1.0 (an, rechts)
+
+    Toggle() { this(false); }
+
+    Toggle(boolean state) {
+        this.state = state;
+        this.animation = state ? 1.0 : 0.0;  // startet ohne Animation im richtigen Zustand
+    }
 
     PVector dimensions() {
         return new PVector(WIDTH, HEIGHT);
@@ -179,27 +187,32 @@ class Toggle implements ScreenSpaceElement {
 
     void animate() {
         float target = state ? 1.0 : 0.0;
-        animation += (target - animation) * 0.2;
+        animation += (target - animation) * 0.25;
+        if (abs(target - animation) < 0.001) animation = target;
     }
 
     void drawToScreen(Camera camera, Rectangle bounds) {
         animate();
 
-        strokeWeight(THEME_TOGGLE_STROKE_WEIGHT);
+        float x = bounds.position.x, y = bounds.position.y;
+        float w = bounds.size.x,     h = bounds.size.y;
+
+        push();
         stroke(THEME_TOGGLE_STROKE);
+        strokeWeight(THEME_TOGGLE_STROKE_WEIGHT);
 
+        // Spur
         fill(lerpColor(THEME_TOGGLE_TRACK_OFF, THEME_TOGGLE_TRACK_ON, animation));
-        rect(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y, bounds.size.y / 2);
+        rect(x, y, w, h, h / 2);
 
+        // Knopf
+        float diameter = h - 2 * KNOB_INSET;
+        float cx = lerp(x + h / 2, x + w - h / 2, animation);
+        noStroke();
         fill(lerpColor(THEME_TOGGLE_KNOB_OFF, THEME_TOGGLE_KNOB_ON, animation));
-        float offset = 0.1;
-        float radius = bounds.size.y * 0.5;
-        float radiusRelative = radius / bounds.size.x;
-        PVector left = new PVector(radiusRelative - offset, 0.5);
-        PVector right = new PVector(1.0 - (radiusRelative - offset), 0.5);
-        PVector point = PVector.lerp(left, right, animation);
-        PVector centre = bounds.absolute(point);
-        circle(centre.x, centre.y, 2 * radius);
+        circle(cx, y + h / 2, diameter);
+        
+        pop();
     }
 
     boolean handleMouse(PVector position, Rectangle bounds) {
