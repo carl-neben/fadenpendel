@@ -19,6 +19,8 @@ Toggle btnForce = new Toggle();
 Toggle btnVelocity = new Toggle();
 Toggle btnAcceleration = new Toggle();
 
+Toggle btnEditor = new Toggle();
+
 Toggle btnDrag = new Toggle(true);
 Toggle btnGravity = new Toggle(true);
 NumberField inpGravity = new NumberField(9.81);
@@ -34,6 +36,10 @@ ScreenSpaceElement constants = new Panel(new Rows(
   new Columns(btnGravity, new Label("\\text{Gravity}"), inpGravity)
 ));
 
+ScreenSpaceElement editor = new Panel(new Rows(
+  new Columns(btnEditor, new Label("\\text{Editor}"))
+));
+
 ScreenSpaceElement menu = new Rows(controls, constants);
 
 WorldSpaceOverlay forceOverlay = new WorldSpaceOverlay();
@@ -42,6 +48,9 @@ WorldSpaceOverlay accelerationOverlay = new WorldSpaceOverlay();
 
 Selectable selected = null;
 Selectable pselected = null;
+
+Spring guideHolder = null;
+Body guideBody = null;
 
 float simTime = 0.0;                  // vergangene Simulationszeit (s)
 final float CONTACT_LIFETIME = 0.3;   // Sichtbarkeit eines Kontakts nach der letzten Berührung (s)
@@ -65,7 +74,16 @@ void setup() {
 
   // Initialisiert die UI
 
+  btnEditor.onChange = status -> {
+    if (status) {
+      running = false;
+      return;
+    }
+    initial = env.copy();
+  };
+
   overlay.add(menu, TOP_LEFT, new PVector(50, 50));
+  overlay.add(editor, TOP_RIGHT, new PVector(-50, 50));
 
   // Um dt (Δd; delta time), also die Zeitdifferenz der letzten Frames
   // zu berrechnen (wodurch die Simulation konstant und unabhängig von 
@@ -94,6 +112,8 @@ void draw() {
 
   background(THEME_BACKGROUND);
 
+  if (btnEditor.state) cam.drawGrid();
+  if (btnEditor.state && guideHolder != null) if (guideHolder != null) drawThreadGuide(cam, guideHolder, guideBody);
   display.draw(cam); // Welt ganz unten...
   
   if (btnForce.state) forceOverlay.draw(cam); // ...dann Welt-Overlays
@@ -188,7 +208,61 @@ void mousePressed() {
   inspectorEntry = null;
 }
 
-void mouseDragged() {
+void drawThreadGuide(Camera cam, Spring holder, Body body) {
+  PVector centre = holder.a.position;
+  float r = holder.length;
+  float angle = atan2(body.position.y - centre.y, body.position.x - centre.x);
+  float span = radians(40);                       // ±40° um die aktuelle Lage
+
+  cam.enter();
+  push();
+  noFill();
+  stroke(THEME_SELECTION, 120);
+  cam.strokeWeight(1);
+  arc(centre.x, centre.y, 2 * r, 2 * r, angle - span, angle + span);
+  pop();
+  cam.leave();
+}
+
+void mouseReleased() {
+  guideBody = null;
+  guideHolder = null;
+}
+
+void mouseDragged(MouseEvent e) {
+  guideBody = null;
+  guideHolder = null;
+
+  if (btnEditor.state && selected != null && selected instanceof Body) {
+    Body body = (Body) selected;
+    PVector mouse = cam.screenToWorld(new PVector(mouseX, mouseY));
+    PVector updated = e.isShiftDown() ? mouse : cam.closestGridPoint(mouse);
+
+    Spring defining = null;
+    ArrayList<Spring> adapting = new ArrayList();
+    for (Spring s : env.springs) {
+      if (s.b == body && s.stiffness >= THREAD_STIFFNESS && e.isAltDown()) defining = s;
+      else if (s.a == body || s.b == body) adapting.add(s);
+    }
+
+    if (defining != null) {
+      guideBody = body;
+      guideHolder = defining;
+      PVector centre = defining.a.position;
+      PVector dir = PVector.sub(mouse, centre);
+      if (dir.mag() > 1e-6) {
+        updated = PVector.add(centre, dir.setMag(defining.length));
+      }
+    }
+
+    for (Spring s : adapting) {
+      s.length = s.length();
+    }
+
+    body.setPosition(updated);
+
+    return;
+  }
   cam.handleDrag();
 }
 
@@ -231,7 +305,7 @@ void keyPressed() {
     key = 0;
   }
  
-  if (key == ' ') {
+  if (key == ' ' && !btnEditor.state) {
     running = !running;
   }
 
@@ -248,5 +322,9 @@ void keyPressed() {
 
   if (!running && keyCode == ENTER) {
     doStep = true;
+  }
+
+  if (keyCode == TAB) {
+    btnEditor.set(!btnEditor.state);
   }
 }
