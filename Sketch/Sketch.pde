@@ -219,7 +219,7 @@ void focus(ScreenSpaceElement element) {
 void keyPressed() {
   if (focused != null) {
     focused.handleKey(key, keyCode);
-    key = '0';
+    key = 0;
     return;
   }
 
@@ -228,7 +228,7 @@ void keyPressed() {
     selected = null;
     inspector = null;
     inspectorEntry = null;
-    key = '0';
+    key = 0;
   }
  
   if (key == ' ') {
