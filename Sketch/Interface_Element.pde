@@ -39,65 +39,129 @@ class Label implements ScreenSpaceElement {
     }
 }
 
-class Columns implements ScreenSpaceElement {
-    final float GAP = 10;
-    
+abstract class Container implements ScreenSpaceElement {
     ArrayList<ScreenSpaceElement> elements = new ArrayList();
 
+    Container(ScreenSpaceElement... elements) {
+        this.elements.addAll(Arrays.asList(elements));
+    }
+
+    // Gibt die `bounds` aller unter-Elemente zurück.
+    abstract ArrayList<Rectangle> childBounds(Rectangle bounds);
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        ArrayList<Rectangle> children = childBounds(bounds);
+        for (int i = 0; i < elements.size(); i++) {
+            elements.get(i).drawToScreen(camera, children.get(i));
+        }
+    }
+
+    boolean handleMouse(PVector position, Rectangle bounds) {
+        ArrayList<Rectangle> children = childBounds(bounds);
+        for (int i = elements.size() - 1; i >= 0; i--) {      // oberstes zuerst
+            Rectangle b = children.get(i);
+            if (b.contains(position) && elements.get(i).handleMouse(position, b)) return true;
+        }
+        return false;
+    }
+}
+
+class Columns extends Container {
+    final float GAP = 10;
+    
+    PVector align = CENTRE_LEFT;
+    
     Columns(ScreenSpaceElement... elements) {
         this.elements.addAll(Arrays.asList(elements));
     }
 
     PVector dimensions() {
-        float totalWidth = 0;
-        float totalHeight = 0;
+        float w = 0, h = 0;
 
         for (ScreenSpaceElement e : this.elements) {
             PVector dimensions = e.dimensions();
-            totalWidth += dimensions.x;
-            totalHeight = (dimensions.y > totalHeight) ? dimensions.y : totalHeight; 
+            w += dimensions.x;
+            h = max(h, dimensions.y); 
         }
 
-        return new PVector(
-            totalWidth + GAP * (this.elements.size() - 1),
-            totalHeight
-        );
+        return new PVector(w + GAP * max(0, (this.elements.size() - 1)), h);
     }
 
-    Rectangle getElementBounds(int index, Rectangle bounds) {
-        float widthBefore = 0;
+    ArrayList<Rectangle> childBounds(Rectangle bounds) {
+        ArrayList<Rectangle> result = new ArrayList();
+        float x = bounds.position.x;
+        for (ScreenSpaceElement e : this.elements) {
+            PVector size  = e.dimensions();
+            PVector point = new PVector(x, bounds.absolute(align).y);
+            result.add(new Rectangle(place(point, size, new PVector(0, align.y)), size));
+            x += size.x + GAP;
+        }
+        return result;
+    }
+}
 
-        for (int j = 0; j < index; j++) {
-            ScreenSpaceElement e = this.elements.get(j);
+class Rows extends Container {
+    final float GAP = 10;
+    
+    PVector align = CENTRE_LEFT;
+    
+    Rows(ScreenSpaceElement... elements) {
+        this.elements.addAll(Arrays.asList(elements));
+    }
+
+    PVector dimensions() {
+        float w = 0, h = 0;
+
+        for (ScreenSpaceElement e : this.elements) {
             PVector dimensions = e.dimensions();
-            widthBefore += dimensions.x;
+            w = max(w, dimensions.x); 
+            h += dimensions.y;
         }
 
-        widthBefore += GAP * index;
+        return new PVector(w, h + GAP * max(0, (this.elements.size() - 1)));
+    }
 
-        ScreenSpaceElement e = this.elements.get(index);
+    ArrayList<Rectangle> childBounds(Rectangle bounds) {
+        ArrayList<Rectangle> result = new ArrayList();
+        float y = bounds.position.y;
+        for (ScreenSpaceElement e : this.elements) {
+            PVector size  = e.dimensions();
+            PVector point = new PVector(bounds.absolute(align).x, y);
+            result.add(new Rectangle(place(point, size, new PVector(align.x, 0)), size));
+            y += size.y + GAP;
+        }
+        return result;
+    }
+}
 
-        PVector size = e.dimensions();
-        PVector point = bounds.absolute(CENTRE_LEFT);
-        point.x += widthBefore;
-        return new Rectangle(place(point, size, CENTRE_LEFT), size);
+class Panel extends Container {
+    final PVector PADDING = new PVector(10, 10);
+
+    Panel(ScreenSpaceElement child) { super(child); }
+
+    PVector dimensions() {
+        return PVector.add(elements.get(0).dimensions(), PVector.mult(PADDING, 2));
+    }
+
+    ArrayList<Rectangle> childBounds(Rectangle bounds) {
+        ArrayList<Rectangle> result = new ArrayList();
+        result.add(new Rectangle(
+            PVector.add(bounds.position, PADDING),
+            elements.get(0).dimensions()
+        ));
+        return result;
     }
 
     void drawToScreen(Camera camera, Rectangle bounds) {
-        for (int i = 0; i < this.elements.size(); i++) {
-            ScreenSpaceElement e = this.elements.get(i);
-            e.drawToScreen(camera, getElementBounds(i, bounds));
-        }
-    }
+        push();
+        fill(THEME_PANEL);
+        stroke(THEME_PANEL_EDGE);
+        strokeWeight(0.5);
+        rect(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y, THEME_PANEL_RADIUS);
+        pop();
 
-    boolean handleMouse(PVector position, Rectangle bounds) {
-        for (int i = 0; i < this.elements.size(); i++) {
-            ScreenSpaceElement e = this.elements.get(i);
-            Rectangle elementBounds = getElementBounds(i, bounds);
-            if (!elementBounds.contains(position)) continue;
-            if (e.handleMouse(position, bounds)) return true;
-        }
-        return false;
+        // Zeichnet die Kinder
+        super.drawToScreen(camera, bounds);
     }
 }
 
