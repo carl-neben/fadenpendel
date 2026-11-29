@@ -362,4 +362,11 @@ class NumberField extends TextField {
     void accept(String text) {
         if (onValue != null) onValue.accept(parse(text));
     }
+
+    // Setzt den angezeigten Wert von außen, z. B. nach einem Reset.
+    // Löst onValue NICHT aus, sonst würde der Wert direkt zurückgeschrieben.
+    void setValue(float value) {
+        committed = str(value);
+        setText(committed);
+    }
 }

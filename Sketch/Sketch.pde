@@ -16,6 +16,7 @@ Toggle btnVelocity = new Toggle();
 Toggle btnAcceleration = new Toggle();
 
 Toggle btnDrag = new Toggle(true);
+Toggle btnGravity = new Toggle(true);
 NumberField inpGravity = new NumberField(9.81);
 
 ScreenSpaceElement controls = new Panel(new Rows(
@@ -26,7 +27,7 @@ ScreenSpaceElement controls = new Panel(new Rows(
 
 ScreenSpaceElement constants = new Panel(new Rows(
   new Columns(btnDrag, new Label("\\text{Drag}")),
-  new Columns(inpGravity, new Label("\\text{Gravity}"))
+  new Columns(btnGravity, new Label("\\text{Gravity}"), inpGravity)
 ));
 
 ScreenSpaceElement menu = new Rows(controls, constants);
@@ -146,6 +147,16 @@ void mouseDragged() {
   cam.handleDrag();
 }
 
+// Lädt ein Environment und gleicht die UI daran an.
+void loadEnvironment(Environment environment) {
+  focus(null);                         // halb getippte Eingaben verwerfen
+  env = environment;
+  running = false;
+  selected = null;
+  simTime = 0;
+  inpGravity.setValue(env.gravity);    // Feld zeigt, was wirklich gilt
+}
+
 void mouseWheel(MouseEvent e) {
   float c = e.getCount();
   cam.zoom *= pow(1.05, -c);
@@ -167,22 +178,14 @@ void keyPressed() {
     running = !running;
   }
 
-  if (key == 'r') {
-    env = initial.copy();
-    running = false;
-    selected = null;
-    simTime = 0;
-  }
+  if (key == 'r') loadEnvironment(initial.copy());
 
   // Szenario wechseln (siehe Sketch/Scenarios.pde)
   if (key >= '1' && key <= '9') {
     Environment scenario = createScenario(key - '0');
     if (scenario != null) {
-      env = scenario;
+      loadEnvironment(scenario);
       initial = env.copy();
-      running = false;
-      simTime = 0;
-      selected = null;
     }
   }
 

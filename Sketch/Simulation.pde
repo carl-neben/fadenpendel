@@ -66,12 +66,14 @@ void tick(float dt) {
         }
 
         // Kräfte
-        body.forces.add(new Force(
-            body.position,
-            new PVector(0.0, -env.gravity * body.mass),
-            "F_g",
-            THEME_FORCE_GRAVITY
-        )); // Gewichtskraft
+        if (btnGravity.state) {
+            body.forces.add(new Force(
+                body.position,
+                new PVector(0.0, -env.gravity * body.mass),
+                "F_g",
+                THEME_FORCE_GRAVITY
+            )); // Gewichtskraft
+        }
 
         if (btnDrag.state) {
             float velocity = body.velocity.mag();

@@ -9,7 +9,7 @@ class Environment {
     this.springs = new ArrayList();
   }
   
-  Environment() {  // overload standard constructur with defaults.
+  Environment() {
     this(9.81);
   }
   
