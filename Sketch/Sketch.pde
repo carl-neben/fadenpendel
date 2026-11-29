@@ -16,7 +16,7 @@ Toggle btnVelocity = new Toggle();
 Toggle btnAcceleration = new Toggle();
 
 Toggle btnDrag = new Toggle(true);
-Toggle btnGravity = new Toggle(true);
+NumberField inpGravity = new NumberField(9.81);
 
 ScreenSpaceElement controls = new Panel(new Rows(
   new Columns(btnForce, new Label("\\text{Force}")),
@@ -26,7 +26,7 @@ ScreenSpaceElement controls = new Panel(new Rows(
 
 ScreenSpaceElement constants = new Panel(new Rows(
   new Columns(btnDrag, new Label("\\text{Drag}")),
-  new Columns(btnGravity, new Label("\\text{Gravity}"))
+  new Columns(inpGravity, new Label("\\text{Gravity}"))
 ));
 
 ScreenSpaceElement menu = new Rows(controls, constants);
@@ -46,7 +46,13 @@ float last;
 boolean running = false;
 boolean doStep = false;
 
+ScreenSpaceElement focused = null;
+
 void setup() {
+  inpGravity.onValue = value -> {
+    env.gravity = value;
+  };
+
   size(1280, 800);
   pixelDensity(2);
   
@@ -127,6 +133,7 @@ Spring getSpringAt(PVector world) {
 }
 
 void mousePressed() {
+  focus(null);
   PVector mouseScreen = new PVector(mouseX, mouseY);
   if (overlay.handleMouse(mouseScreen)) return;
   PVector mouseWorld = cam.screenToWorld(mouseScreen);
@@ -144,7 +151,18 @@ void mouseWheel(MouseEvent e) {
   cam.zoom *= pow(1.05, -c);
 }
 
+void focus(ScreenSpaceElement element) {
+  if (focused == element) return;
+  if (focused != null) focused.onBlur();
+  focused = element;
+}
+
 void keyPressed() {
+  if (focused != null) {
+    focused.handleKey(key, keyCode);
+    return;
+  }
+
   if (key == ' ') {
     running = !running;
   }
