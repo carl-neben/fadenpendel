@@ -220,7 +220,27 @@ void drawThreadGuide(Camera cam, Spring holder, Body body) {
   stroke(THEME_SELECTION, 120);
   cam.strokeWeight(1);
   arc(centre.x, centre.y, 2 * r, 2 * r, angle - span, angle + span);
+  
+
+  float phi = phi(centre, body.position);
+  float down = -HALF_PI;                             // Richtung "nach unten" in Welt-Winkeln
+  float toBody = down + radians(phi);
+  float rArc = min(r * 0.3, cam.screenToWorld(40)); // kleiner Winkelbogen, höchstens 40 px
+
+  // Senkrechte als Bezug
+  stroke(THEME_SELECTION, 80);
+  line(centre.x, centre.y, centre.x, centre.y - r);
+
+  // Winkelbogen zwischen Senkrechter und Faden (arc braucht start < stop)
+  arc(centre.x, centre.y, 2 * rArc, 2 * rArc, min(down, toBody), max(down, toBody));
+
+  // Beschriftung auf der Winkelhalbierenden, etwas außerhalb des Bogens
+  float mid = (down + toBody) / 2;
+  PVector at = new PVector(centre.x + cos(mid) * rArc * 1.6, centre.y + sin(mid) * rArc * 1.6);
+  WorldLabel label = new WorldLabel("\\varphi = " + round(abs(phi)) + "^\\circ", at);
+  label.draw(cam);
   pop();
+
   cam.leave();
 }
 
@@ -327,4 +347,10 @@ void keyPressed() {
   if (keyCode == TAB) {
     btnEditor.set(!btnEditor.state);
   }
+}
+
+static float phi(PVector centre, PVector body) {
+  float dx = body.x - centre.x;
+  float dy = body.y - centre.y;      // Welt: y zeigt nach oben, beim Hängen also negativ
+  return degrees(atan2(dx, -dy));
 }
