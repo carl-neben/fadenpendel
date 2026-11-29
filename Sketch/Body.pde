@@ -84,4 +84,8 @@ class Body implements Selectable {
       line(x, position.y, x + h, position.y + h);
     }
   }
+
+  PVector attach() {
+    return this.position;
+  }
 }

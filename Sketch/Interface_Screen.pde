@@ -1,5 +1,6 @@
 import java.util.Arrays;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 // Element, das in Weltkoordinaten (Meter) gezeichnet wird, z.B. Kräftepfeile oder
 // Labels. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
@@ -24,12 +25,22 @@ interface ScreenSpaceElement {
 
 class Label implements ScreenSpaceElement {
     TeXIcon icon;
+    Supplier<String> getTex = null;
+    String lastTex;
 
     Label(String tex) { 
-        this.icon = latexIcon(tex, THEME_LABEL_SIZE); 
+        this.lastTex = new String(tex);
+        this.setText(tex);
+    }
+
+    Label(Supplier<String> getTex) {
+        this.setText(getTex.get());
+        this.lastTex = new String(getTex.get());
+        this.getTex = getTex;
     }
 
     PVector dimensions() {
+        if (getTex != null) setText(getTex.get());
         return new PVector(
             // "Unterlängen" (eng. descenders) wie z.B. in 'g', 'y', 'p', 'j', zählen nicht
             // zu den Dimensionen.
@@ -38,8 +49,14 @@ class Label implements ScreenSpaceElement {
     }
 
     void drawToScreen(Camera camera, Rectangle bounds) {
+        if (getTex != null) setText(getTex.get());
         float baseline = bounds.position.y + bounds.size.y;
         camera.latexScreen(this.icon, bounds.position.x, baseline + this.icon.getIconDepth());
+    }
+
+    void setText(String tex) {
+        if (tex == lastTex) return;
+        this.icon = latexIcon(tex, THEME_LABEL_SIZE);
     }
 }
 
