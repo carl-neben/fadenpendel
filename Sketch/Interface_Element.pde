@@ -26,11 +26,16 @@ class Label implements ScreenSpaceElement {
     }
 
     PVector dimensions() {
-        return new PVector(this.icon.getIconWidth(), this.icon.getIconHeight());
+        return new PVector(
+            // "Unterlängen" (eng. descenders) wie z.B. in 'g', 'y', 'p', 'j', zählen nicht
+            // zu den Dimensionen.
+            this.icon.getIconWidth(), this.icon.getIconHeight() - icon.getIconDepth()
+        );
     }
 
     void drawToScreen(Camera camera, Rectangle bounds) {
-        camera.latexScreen(this.icon, bounds.position.x, bounds.position.y + bounds.size.y);
+        float baseline = bounds.position.y + bounds.size.y;
+        camera.latexScreen(this.icon, bounds.position.x, baseline + this.icon.getIconDepth());
     }
 }
 
