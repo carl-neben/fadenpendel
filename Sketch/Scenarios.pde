@@ -147,7 +147,8 @@ class UnequalCollision extends Scenario {
 // 8) Trampolin
 class Trampolin extends Scenario {
   Trampolin() {
-    Body previous = anchor(-4, 3);
+    Body a1 = anchor(-4, 3);
+    Body previous = a1;
     for (int i = 1; i <= 49; i++) {
       Body m = mass("m_" + i, 1.0, 0.15, new PVector(-4 + i * 0.8, 3));
       if (i == 4 || i == 5) {
@@ -155,8 +156,8 @@ class Trampolin extends Scenario {
       }
       thread(previous, m);
       previous = m;
-    Body a = anchor(-4 + 50 * 0.8, 3);
-    thread (previous, a);
+    Body a2 = anchor(-4 + 50 * 0.8, 3);
+    thread (previous, a2);
     }
   }
 }
