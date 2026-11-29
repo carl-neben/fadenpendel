@@ -17,6 +17,9 @@ interface ScreenSpaceElement {
 
     // Rückgabe: `true` = verbraucht; `false` = transparent oder nicht verbraucht.
     default boolean handleMouse(PVector position, Rectangle bounds) { return false; }
+    default boolean handleKey(char key, int keyCode) { return false; }
+    default void onFocus() {}
+    default void onBlur() {}
 }
 
 class Label implements ScreenSpaceElement {
@@ -225,5 +228,138 @@ class Toggle implements ScreenSpaceElement {
     boolean handleMouse(PVector position, Rectangle bounds) {
         set(!state);
         return true;
+    }
+}
+
+// Ein Eingabefeld, dessen Inhalt live als LaTeX gesetzt wird.
+// Enter = übernehmen, Escape oder Klick daneben = verwerfen.
+class TextField implements ScreenSpaceElement {
+    final float MIN_WIDTH = 40;
+    final float HEIGHT    = 24;
+    final float PADDING   = 6;
+
+    String text;
+    String committed;        // zuletzt übernommener Text, für Escape/Blur
+    TeXIcon icon;            // null = (noch) kein gültiges LaTeX
+    Consumer<String> onCommit = null;
+
+    TextField(String text) {
+        this.committed = text;
+        setText(text);
+    }
+
+    void setText(String text) {
+        this.text = text;
+        try {
+            // Nicht über latexIcon(): sonst landet jeder Tastendruck im Cache.
+            icon = new TeXFormula(text).createTeXIcon(TeXConstants.STYLE_DISPLAY, THEME_LABEL_SIZE);
+            icon.setForeground(java.awt.Color.BLACK);
+        } catch (Exception e) {
+            icon = null;
+        }
+    }
+
+    boolean isFocused() { return focused == this; }
+
+    // Ob der aktuelle Text übernommen werden kann. Unterklassen schränken das ein.
+    boolean isValid() { return icon != null; }
+
+    // Wird bei Enter aufgerufen, nur wenn isValid(). Unterklassen wandeln den Text um.
+    void accept(String text) {
+        if (onCommit != null) onCommit.accept(text);
+    }
+
+    void commit() {
+        if (!isValid()) return;           // ungültig: Fokus bleibt, Text bleibt grau
+        committed = text;
+        accept(text);
+        focus(null);
+    }
+
+    void onBlur() {
+        if (!text.equals(committed)) setText(committed);  // nicht bestätigt → verwerfen
+    }
+
+    float contentWidth() {
+        if (icon != null) return icon.getIconWidth();
+        textSize(THEME_LABEL_SIZE);
+        return textWidth(text);
+    }
+
+    PVector dimensions() {
+        return new PVector(max(MIN_WIDTH, contentWidth() + 2 * PADDING), HEIGHT);
+    }
+
+    boolean handleMouse(PVector position, Rectangle bounds) {
+        focus(this);
+        return true;
+    }
+
+    boolean handleKey(char key, int keyCode) {
+        if (key == CODED)                     return true;  // Pfeile, Shift, ... schlucken
+        if (key == ENTER || key == RETURN)    commit();
+        else if (key == ESC)                  focus(null);  // onBlur verwirft
+        else if (key == BACKSPACE) {
+            if (text.length() > 0) setText(text.substring(0, text.length() - 1));
+        }
+        else if (key >= ' ')                  setText(text + key);
+        return true;
+    }
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        float x = bounds.position.x, y = bounds.position.y;
+        float w = bounds.size.x,     h = bounds.size.y;
+
+        push();
+        // Box: Rand wird blau, solange das Feld den Fokus hat.
+        fill(THEME_PANEL);
+        stroke(isFocused() ? THEME_SELECTION : THEME_PANEL_EDGE);
+        strokeWeight(isFocused() ? 1 : 0.5);
+        rect(x, y, w, h, THEME_PANEL_RADIUS);
+
+        // Inhalt: vertikal zentriert, ohne Unterlängen (wie bei Label).
+        float left = x + PADDING;
+        if (icon != null && isValid()) {
+            float above = icon.getIconHeight() - icon.getIconDepth();
+            float baseline = y + (h + above) / 2;
+            camera.latexScreen(icon, left, baseline + icon.getIconDepth());
+        } else {
+            fill(120);                         // ungültig: Quelltext grau
+            textSize(THEME_LABEL_SIZE);
+            textAlign(LEFT, CENTER);
+            text(text, left, y + h / 2);
+        }
+
+        // Blinkender Cursor am Ende
+        if (isFocused() && millis() % 1000 < 500) {
+            float cx = left + contentWidth() + 1;
+            stroke(0);
+            strokeWeight(1);
+            line(cx, y + PADDING / 2, cx, y + h - PADDING / 2);
+        }
+        pop();
+    }
+}
+
+// Ein TextField, das nur Zahlen übernimmt. Komma und Punkt sind beide erlaubt.
+class NumberField extends TextField {
+    Consumer<Float> onValue = null;
+
+    NumberField(float value) {
+        super(str(value));
+    }
+
+    Float parse(String text) {
+        try {
+            return Float.parseFloat(text.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    boolean isValid() { return parse(text) != null; }
+
+    void accept(String text) {
+        if (onValue != null) onValue.accept(parse(text));
     }
 }
