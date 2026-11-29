@@ -25,9 +25,14 @@ class Display {
             b.draw(cam);
 
             if (b.fixed) continue;
+            PVector resulting = new PVector(0, 0);
             for (Force f : b.lastForces) {
                 forceOverlay.elements.add(new Arrow(b.position, PVector.mult(f.vector, FORCE_SCALE), f.stroke, f.label));
+                resulting.add(f.vector);
             }
+            if (round(b.velocity.mag() * 10) / 10.0 != 0.0) velocityOverlay.elements.add(new Arrow(b.position, b.velocity, THEME_VELOCITY, "\\vec v"));
+            PVector acceleration = PVector.div(resulting, b.mass);
+            if (round(acceleration.mag() * 10) / 10.0 != 0.0) accelerationOverlay.elements.add(new Arrow(b.position, PVector.mult(acceleration, ACCELERATION_SCALE), THEME_ACCELERATION, "\\vec a"));
         }
 
         if (selected != null) selected.drawBounding(cam, cam.screenToWorld(BOUNDING_BOX_GAP));
