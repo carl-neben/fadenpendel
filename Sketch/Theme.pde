@@ -9,9 +9,10 @@ final int THEME_TEST = color(50, 205, 50);  // lime
 final float THEME_LABEL_SIZE = 14;
 
 // von Claude:
-final int   THEME_TOGGLE_STROKE        = color(0);    // "black"
-final float THEME_TOGGLE_STROKE_WEIGHT = 0.2;
-final int   THEME_TOGGLE_TRACK_OFF     = color(255);  // "white"
-final int   THEME_TOGGLE_TRACK_ON      = color(230);  // "black!10"
-final int   THEME_TOGGLE_KNOB_OFF      = color(255);  // hohl
-final int   THEME_TOGGLE_KNOB_ON       = color(0);    // gefüllt
+// Aus: weiße Spur, dunkler Knopf links. An: dunkle Spur, weißer Knopf rechts.
+final int   THEME_TOGGLE_STROKE        = color(30);   // Kontur der Spur
+final float THEME_TOGGLE_STROKE_WEIGHT = 1.0;
+final int   THEME_TOGGLE_TRACK_OFF     = color(255);
+final int   THEME_TOGGLE_TRACK_ON      = color(30);
+final int   THEME_TOGGLE_KNOB_OFF      = color(30);
+final int   THEME_TOGGLE_KNOB_ON       = color(255);
