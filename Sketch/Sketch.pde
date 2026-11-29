@@ -9,7 +9,9 @@ Camera cam = new Camera();
 Display display = new Display();
 
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
-ScreenSpaceElement toggle = new Columns(new Toggle(), new Label("\\text{Running}"));
+ScreenSpaceElement controls = new Panel(
+  new Columns(new Toggle(), new Label("\\text{Running}"))
+);
 
 Selectable selected = null;
 Selectable pselected = null;
@@ -30,7 +32,7 @@ void setup() {
 
   // Initialisiert die UI
 
-  overlay.add(toggle, TOP_LEFT, new PVector(50, 50));
+  overlay.add(controls, TOP_LEFT, new PVector(50, 50));
 
   // Um dt (Δd; delta time), also die Zeitdifferenz der letzten Frames
   // zu berrechnen (wodurch die Simulation konstant und unabhängig von 
