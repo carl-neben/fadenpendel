@@ -10,23 +10,28 @@ class Spring implements Selectable {
     Body a, b;
 
     Spring(float stiffness, Body a, Body b) {
+        this.a = a;
+        this.b = b;
+
+        this.setStiffness(stiffness);
+        this.length = length();
+    }
+
+    public void setStiffness(float k) {
+        this.stiffness = k;
+
         float zeta;
         if (stiffness >= THREAD_STIFFNESS) zeta = 1.0;
         else zeta = 0.0;
 
-        // c = 2*\zeta \sqrt{k*\mu}
         float mu;
         if (a.fixed) mu = b.mass;
         else if (b.fixed) mu = a.mass;
         else mu = (a.mass * b.mass) / (a.mass + b.mass);
 
         float damping = 2 * zeta * sqrt(stiffness * mu);
-        this.stiffness = stiffness;
+        
         this.damping = damping;
-        this.a = a;
-        this.b = b;
-
-        this.length = length();
     }
 
     // Kopie, die zwischen den Körpern `a` und `b` (aus dem kopierten
@@ -56,8 +61,6 @@ class Spring implements Selectable {
         float f = error * -(stiffness) - damping * vAlong;
 
         PVector force = PVector.mult(normal, f);
-
-        String mag = "" + round(force.mag() * 10) / 10.0;
 
         // [0]: Kraft auf b, [1]: Kraft auf a;
         return new Force[] {

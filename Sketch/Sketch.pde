@@ -100,9 +100,10 @@ void draw() {
   if (btnVelocity.state) velocityOverlay.draw(cam);
   if (btnAcceleration.state) accelerationOverlay.draw(cam);
 
+  if (inspectorEntry != null && selected != null) inspectorEntry.offset = PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0));
+
   overlay.drawToScreen(cam); // ...dann UI
   inspectorOverlay.drawToScreen(cam);
-  if (inspectorEntry != null && selected != null) inspectorEntry.offset = PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0));
 
   pselected = selected;
 }
@@ -149,9 +150,9 @@ void mousePressed() {
   selected = getBodyAt(mouseWorld);
   if (selected != null) {
     Body body = (Body) selected;
-    NumberField mass = new NumberField(body.mass);
+    NumberField mass = new NumberField(body.mass, value -> value > 0);
     mass.onValue = value -> { body.mass = value; };
-    NumberField radius = new NumberField(body.radius);
+    NumberField radius = new NumberField(body.radius, value -> value > 0);
     radius.onValue = value -> { body.radius = value; };
     inspector = new Panel(new Rows(
       new Columns(new Label("m="), mass, new Label("\\mathrm{kg}")),
@@ -163,21 +164,28 @@ void mousePressed() {
   selected = getSpringAt(mouseWorld);
   if (selected != null) {
     Spring spring = (Spring) selected;
-    NumberField stiffness = new NumberField(spring.stiffness);
-    stiffness.onValue = value -> { spring.stiffness = value; };
-    NumberField length = new NumberField(spring.length);
+    NumberField stiffness = new NumberField(spring.stiffness, value -> value > 0);
+    stiffness.onValue = value -> { spring.setStiffness(value); };
+    NumberField length = new NumberField(spring.length, value -> value > 0);
     length.onValue = value -> { spring.length = value; };
     Label deltaLength = new Label(() -> "" + round(spring.extension() * 10) / 10.0);
-    inspector = new Panel(new Rows(
-      new Columns(new Label("k="), stiffness, new Label("\\frac{\\mathrm{N}}{\\mathrm{m}}")),
-      new Columns(new Label("l_0="), length, new Label("\\mathrm{m}")),
-      new Columns(new Label("\\Delta l="), deltaLength, new Label("\\mathrm{m}"))
-    ));
+    if (spring.stiffness >= THREAD_STIFFNESS) {
+      inspector = new Panel(new Rows(
+        new Columns(new Label("l_0="), length, new Label("\\mathrm{m}"))
+      ));
+    } else {
+      inspector = new Panel(new Rows(
+        new Columns(new Label("k="), stiffness, new Label("\\mathrm{N}/\\mathrm{m}")),
+        new Columns(new Label("l_0="), length, new Label("\\mathrm{m}")),
+        new Columns(new Label("\\Delta l="), deltaLength, new Label("\\mathrm{m}"))
+      ));
+    }
     inspectorEntry = inspectorOverlay.add(inspector, TOP_LEFT, CENTRE_LEFT, PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0)));    
     return;
   }
 
   inspector = null;
+  inspectorEntry = null;
 }
 
 void mouseDragged() {
@@ -211,9 +219,18 @@ void focus(ScreenSpaceElement element) {
 void keyPressed() {
   if (focused != null) {
     focused.handleKey(key, keyCode);
+    key = '0';
     return;
   }
 
+  if (keyCode == ESC && inspector != null && inspectorEntry != null && selected != null) {
+    inspectorOverlay.remove(inspector);
+    selected = null;
+    inspector = null;
+    inspectorEntry = null;
+    key = '0';
+  }
+ 
   if (key == ' ') {
     running = !running;
   }

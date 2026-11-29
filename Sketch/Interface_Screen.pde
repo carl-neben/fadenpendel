@@ -1,6 +1,7 @@
 import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.Predicate;
 
 // Element, das in Weltkoordinaten (Meter) gezeichnet wird, z.B. Kräftepfeile oder
 // Labels. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
@@ -29,8 +30,8 @@ class Label implements ScreenSpaceElement {
     String lastTex;
 
     Label(String tex) { 
-        this.lastTex = new String(tex);
         this.setText(tex);
+        this.lastTex = new String(tex);
     }
 
     Label(Supplier<String> getTex) {
@@ -55,8 +56,9 @@ class Label implements ScreenSpaceElement {
     }
 
     void setText(String tex) {
-        if (tex == lastTex) return;
+        if (tex.equals(lastTex)) return;
         this.icon = latexIcon(tex, THEME_LABEL_SIZE);
+        this.lastTex = tex;
     }
 }
 
@@ -361,9 +363,15 @@ class TextField implements ScreenSpaceElement {
 // Ein TextField, das nur Zahlen übernimmt. Komma und Punkt sind beide erlaubt.
 class NumberField extends TextField {
     Consumer<Float> onValue = null;
+    Predicate<Float> validate = null;
 
     NumberField(float value) {
         super(str(value));
+    }
+
+    NumberField(float value, Predicate<Float> validate) {
+        super(str(value));
+        this.validate = validate;
     }
 
     Float parse(String text) {
@@ -374,7 +382,11 @@ class NumberField extends TextField {
         }
     }
 
-    boolean isValid() { return parse(text) != null; }
+    boolean isValid() { 
+        Float value = parse(text);
+        if (value == null) return false;
+        return this.validate == null || this.validate.test(value);
+    }
 
     void accept(String text) {
         if (onValue != null) onValue.accept(parse(text));
