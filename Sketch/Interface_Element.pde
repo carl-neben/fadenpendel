@@ -1,4 +1,5 @@
 import java.util.Arrays;
+import java.util.function.Consumer;
 
 // Element, das in Weltkoordinaten (Meter) gezeichnet wird, z.B. Kräftepfeile oder
 // Labels. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
@@ -171,14 +172,20 @@ class Toggle implements ScreenSpaceElement {
     final float KNOB_INSET = 3;    // Abstand zwischen Knopf und Rand der Spur
 
     boolean state;
-
     float animation; // Fortschritt der Animation, von 0.0 (aus, links) bis 1.0 (an, rechts)
+    Consumer<Boolean> onChange = null;
 
     Toggle() { this(false); }
 
     Toggle(boolean state) {
         this.state = state;
         this.animation = state ? 1.0 : 0.0;  // startet ohne Animation im richtigen Zustand
+    }
+
+    void set(boolean state) {
+        if (this.state == state) return;
+        this.state = state;
+        if (onChange != null) onChange.accept(state);
     }
 
     PVector dimensions() {
@@ -216,7 +223,7 @@ class Toggle implements ScreenSpaceElement {
     }
 
     boolean handleMouse(PVector position, Rectangle bounds) {
-        state = !state;
+        set(!state);
         return true;
     }
 }
