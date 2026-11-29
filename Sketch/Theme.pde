@@ -5,6 +5,8 @@ final int THEME_SELECTION = color(40, 120, 255);
 
 final int THEME_TEST = color(50, 205, 50);  // lime
 
+final float THEME_LABEL_SIZE = 12;
+
 // von Claude:
 final int   THEME_TOGGLE_STROKE        = color(0);    // "black"
 final float THEME_TOGGLE_STROKE_WEIGHT = 0.2;

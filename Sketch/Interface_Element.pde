@@ -1,3 +1,5 @@
+import java.util.Arrays;
+
 // Element, das in Weltkoordinaten (Meter) gezeichnet wird, z.B. Kräftepfeile oder
 // Labels. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
 // bereits aktiv.
@@ -14,6 +16,84 @@ interface ScreenSpaceElement {
 
     // Rückgabe: `true` = verbraucht; `false` = transparent oder nicht verbraucht.
     default boolean handleMouse(PVector position, Rectangle bounds) { return false; }
+}
+
+class Label implements ScreenSpaceElement {
+    TeXIcon icon;
+
+    Label(String tex) { 
+        this.icon = latexIcon(tex, THEME_LABEL_SIZE); 
+    }
+
+    PVector dimensions() {
+        return new PVector(this.icon.getIconWidth(), this.icon.getIconHeight());
+    }
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        camera.latexScreen(this.icon, bounds.position.x, bounds.position.y + bounds.size.y);
+    }
+}
+
+class Columns implements ScreenSpaceElement {
+    final float GAP = 10;
+    
+    ArrayList<ScreenSpaceElement> elements = new ArrayList();
+
+    Columns(ScreenSpaceElement... elements) {
+        this.elements.addAll(Arrays.asList(elements));
+    }
+
+    PVector dimensions() {
+        float totalWidth = 0;
+        float totalHeight = 0;
+
+        for (ScreenSpaceElement e : this.elements) {
+            PVector dimensions = e.dimensions();
+            totalWidth += dimensions.x;
+            totalHeight = (dimensions.y > totalHeight) ? dimensions.y : totalHeight; 
+        }
+
+        return new PVector(
+            totalWidth + GAP * (this.elements.size() - 1),
+            totalHeight
+        );
+    }
+
+    Rectangle getElementBounds(int index, Rectangle bounds) {
+        float widthBefore = 0;
+
+        for (int j = 0; j < index; j++) {
+            ScreenSpaceElement e = this.elements.get(j);
+            PVector dimensions = e.dimensions();
+            widthBefore += dimensions.x;
+        }
+
+        widthBefore += GAP * index;
+
+        ScreenSpaceElement e = this.elements.get(index);
+
+        PVector size = e.dimensions();
+        PVector point = bounds.absolute(CENTRE_LEFT);
+        point.x += widthBefore;
+        return new Rectangle(place(point, size, CENTRE_LEFT), size);
+    }
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        for (int i = 0; i < this.elements.size(); i++) {
+            ScreenSpaceElement e = this.elements.get(i);
+            e.drawToScreen(camera, getElementBounds(i, bounds));
+        }
+    }
+
+    boolean handleMouse(PVector position, Rectangle bounds) {
+        for (int i = 0; i < this.elements.size(); i++) {
+            ScreenSpaceElement e = this.elements.get(i);
+            Rectangle elementBounds = getElementBounds(i, bounds);
+            if (!elementBounds.contains(position)) continue;
+            if (e.handleMouse(position, bounds)) return true;
+        }
+        return false;
+    }
 }
 
 class Toggle implements ScreenSpaceElement {

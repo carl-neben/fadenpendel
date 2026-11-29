@@ -9,7 +9,7 @@ Camera cam = new Camera();
 Display display = new Display();
 
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
-ScreenSpaceElement toggle = new Toggle();
+ScreenSpaceElement toggle = new Columns(new Toggle(), new Label("\\text{Running}"));
 
 Selectable selected = null;
 Selectable pselected = null;
