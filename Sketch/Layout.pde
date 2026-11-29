@@ -32,8 +32,6 @@ class Rectangle {
     // PVector mit mindestens einem NaN zurückgegeben wird. Contains funktioniert trotdem, da
     // vergleiche mit NaN immer false ergeben.
     PVector relative(PVector absolute) {
-        if (this.size.x == 0) return null;
-
         return new PVector(
             (absolute.x - this.position.x) / this.size.x,
             (absolute.y - this.position.y) / this.size.y
@@ -49,4 +47,13 @@ class Rectangle {
         return relative.x >= 0 && relative.x <= 1
             && relative.y >= 0 && relative.y <= 1;
     }
+}
+
+// Gibt die linke obere Ecke zurück, sodass der `pivot`-Punkt eines Elements
+// der Größe `size` genau auf `point` liegt.
+static PVector place(PVector point, PVector size, PVector pivot) {
+    return new PVector(
+        point.x - size.x * pivot.x,
+        point.y - size.y * pivot.y
+    );
 }
