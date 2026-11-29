@@ -5,10 +5,7 @@ void tick(float dt) {
     simTime += dt;
 
     for (Spring spring : env.getSprings()) {
-        Force[] forces = spring.forces(new String[]{
-        "|F_D|=%v\\,\\mathrm{N}",
-        "|F_D|=%v\\,\\mathrm{N}"
-        });
+        Force[] forces = spring.forces("F_D");
 
         spring.b.applyForce(forces[0]);
         spring.a.applyForce(forces[1]);
@@ -70,8 +67,8 @@ void tick(float dt) {
         body.forces.add(new Force(
         body.position,
         new PVector(0.0, -env.gravity * body.mass),
-        "|F_g|=" + round((env.gravity * body.mass) * 10)/10.0 + "\\,\\mathrm{N}",
-        color(255, 0, 0)
+        "F_g",
+        THEME_FORCE_GRAVITY
         )); // Gewichtskraft
 
         if (true) {
@@ -81,8 +78,8 @@ void tick(float dt) {
             body.forces.add(new Force(
                 body.position,
                 drag,
-                "|F_L|=" + round(drag.mag()*10)/10.0 + "\\,\\mathrm{N}",
-            color(0, 0, 255)
+                "F_L",
+            THEME_FORCE_DRAG
             )); // Luftwiderstand
         }
         

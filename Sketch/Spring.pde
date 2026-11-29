@@ -40,9 +40,7 @@ class Spring implements Selectable {
         return copy;
     }
 
-    /// Return a -> b as [0]
-    ///    and b -> a as [1]
-    Force[] forces(String[] labels) {
+    Force[] forces(String label) {
         PVector a = this.a.position();
         PVector b = this.b.position();
 
@@ -63,8 +61,8 @@ class Spring implements Selectable {
 
         // [0]: Kraft auf b, [1]: Kraft auf a;
         return new Force[] {
-            new Force(b, force, labels[0].replaceAll("%v", mag), color(0, 255, 0)),
-            new Force(a, PVector.mult(force, -1), labels[1].replaceAll("%v", mag), color(0, 255, 0))
+            new Force(b, force, label, THEME_FORCE_SPRING),
+            new Force(a, PVector.mult(force, -1), label, THEME_FORCE_SPRING)
         };
     }
 
