@@ -15,11 +15,21 @@ Toggle btnForce = new Toggle();
 Toggle btnVelocity = new Toggle();
 Toggle btnAcceleration = new Toggle();
 
+Toggle btnDrag = new Toggle(true);
+Toggle btnGravity = new Toggle(true);
+
 ScreenSpaceElement controls = new Panel(new Rows(
   new Columns(btnForce, new Label("\\text{Force}")),
   new Columns(btnVelocity, new Label("\\text{Velocity}")),
   new Columns(btnAcceleration, new Label("\\text{Acceleration}"))
 ));
+
+ScreenSpaceElement constants = new Panel(new Rows(
+  new Columns(btnDrag, new Label("\\text{Drag}")),
+  new Columns(btnGravity, new Label("\\text{Gravity}"))
+));
+
+ScreenSpaceElement menu = new Rows(controls, constants);
 
 WorldSpaceOverlay forceOverlay = new WorldSpaceOverlay();
 WorldSpaceOverlay velocityOverlay = new WorldSpaceOverlay();
@@ -44,7 +54,7 @@ void setup() {
 
   // Initialisiert die UI
 
-  overlay.add(controls, TOP_LEFT, new PVector(50, 50));
+  overlay.add(menu, TOP_LEFT, new PVector(50, 50));
 
   // Um dt (Δd; delta time), also die Zeitdifferenz der letzten Frames
   // zu berrechnen (wodurch die Simulation konstant und unabhängig von 

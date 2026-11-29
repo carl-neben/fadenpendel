@@ -66,14 +66,16 @@ void tick(float dt) {
         }
 
         // Kräfte
-        body.forces.add(new Force(
-        body.position,
-        new PVector(0.0, -env.gravity * body.mass),
-        "F_g",
-        THEME_FORCE_GRAVITY
-        )); // Gewichtskraft
+        if (btnGravity.state) {
+            body.forces.add(new Force(
+                body.position,
+                new PVector(0.0, -env.gravity * body.mass),
+                "F_g",
+                THEME_FORCE_GRAVITY
+            )); // Gewichtskraft
+        }
 
-        if (true) {
+        if (btnDrag.state) {
             float velocity = body.velocity.mag();
             float dragFactor = -0.5 * 1.204 * 0.4 * PI * body.radius * body.radius * velocity; // nur 1x velocity, weil body.velocity später multipliziert wird
             PVector drag = PVector.mult(body.velocity, dragFactor);
