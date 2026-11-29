@@ -4,6 +4,10 @@ final float ACCELERATION_SCALE = 0.1;
 float accumulator = 0.0;
 float speed = 1.0;
 
+final float HAND_FREQUENCY        = 4;    // Hz – wie schnell der Körper der Maus folgt
+final float HAND_DAMPING          = 0.8;  // ζ – < 1 leicht federnd, 1 = kein Überschwingen
+final float HAND_MAX_ACCELERATION = 50;   // m/s² – Obergrenze, ca. 5 g
+
 Environment initial = new Environment();
 Environment env = new NewtonPendulum();
 Camera cam = new Camera();
@@ -51,6 +55,11 @@ Selectable pselected = null;
 
 Spring guideHolder = null;
 Body guideBody = null;
+
+Body grabbed = null;
+
+PVector mouseWorld = new PVector();   // Mausposition in Weltkoordinaten (m)
+PVector mouseVelocity = new PVector(); // Mausgeschwindigkeit in Weltkoordinaten (m/s)
 
 float simTime = 0.0;                  // vergangene Simulationszeit (s)
 final float CONTACT_LIFETIME = 0.3;   // Sichtbarkeit eines Kontakts nach der letzten Berührung (s)
@@ -102,6 +111,10 @@ void draw() {
   // oder eine extrem niedrige Bildrate nicht zu einem unaufholbaren Vorsprung kommt.
   dt = min(dt, 0.1); 
   
+  PVector mouseNow = cam.screenToWorld(new PVector(mouseX, mouseY));
+  mouseVelocity = PVector.sub(mouseNow, mouseWorld).div(max(dt, 1e-3));
+  mouseWorld = mouseNow;
+
   // 240 Steps pro Sekunde. Pro Frame werden alle Steps "aufgeholt", die während Δd hätten
   // passieren müssen.
   accumulator += speed * dt;
@@ -247,11 +260,19 @@ void drawThreadGuide(Camera cam, Spring holder, Body body) {
 void mouseReleased() {
   guideBody = null;
   guideHolder = null;
+  grabbed = null;
 }
 
 void mouseDragged(MouseEvent e) {
   guideBody = null;
   guideHolder = null;
+
+  if (!btnEditor.state && selected != null && selected instanceof Body) {
+    Body body = (Body) selected;
+    grabbed = body;
+
+    return;
+  }
 
   if (btnEditor.state && selected != null && selected instanceof Body) {
     Body body = (Body) selected;
