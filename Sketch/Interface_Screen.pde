@@ -3,13 +3,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.Predicate;
 
-// Element, das in Weltkoordinaten (Meter) gezeichnet wird, z.B. Kräftepfeile oder
-// Labels. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
-// bereits aktiv.
-interface WorldSpaceElement {
-    void draw(Camera camera);
-}
-
 // Element, das in Bildschirmkoordinaten (px) gezeichnet wird, z.B. Toggles oder
 // Textfelder. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
 // nicht aktiv.

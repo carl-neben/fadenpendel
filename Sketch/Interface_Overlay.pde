@@ -10,6 +10,14 @@ class WorldSpaceOverlay {
             }
         });
     }
+
+    boolean handleMouse(PVector worldPosition, Camera camera) {
+        if (!active) return false;
+        for (WorldSpaceElement e : this.elements) {
+            if (e.handleMouse(worldPosition, camera)) return true;
+        }
+        return false;
+    }
 }
 
 class ScreenSpaceOverlay {
