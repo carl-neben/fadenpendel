@@ -144,6 +144,46 @@ class UnequalCollision extends Scenario {
   }
 }
 
+// 9) Trampolin: waagerechte, vorgespannte Perlenkette zwischen zwei Ankern,
+//    auf die ein Ball fällt.
+//
+//    - Ruhelänge < Perlenabstand  ->  Kette steht von Anfang an unter Zug
+//      (Spannkraft = D * (Abstand - Ruhelänge)); ohne Vorspannung würde sie
+//      wie ein loses Seil durchhängen und nichts abfedern.
+//    - D = 600 liegt unter THREAD_STIFFNESS (kein kritisch gedämpfter Faden),
+//      aber über 500, wird also als Linie statt als Zickzack-Feder gezeichnet.
+//    - Die Dämpfung wird von Hand gesetzt (Spring-Konstruktor setzt sie nur
+//      für steife Fäden), damit das Netz nach dem Aufprall zur Ruhe kommt.
+//    - Gesamtbreite 12,8 m, passt ins Bild (sichtbar: x in [-12.8, 12.8]).
+class Trampolin extends Scenario {
+  void tie(Body a, Body b, float stiffness, float restLength, float zeta) {
+    Spring s = spring(stiffness, a, b);
+    s.length = restLength;                       // Vorspannung
+    float mu = a.fixed ? b.mass : (b.fixed ? a.mass : (a.mass * b.mass) / (a.mass + b.mass));
+    s.damping = 2 * zeta * sqrt(stiffness * mu); // c = 2 * zeta * sqrt(D * mu)
+  }
+
+  Trampolin() {
+    int n = 25;                    // Anzahl Perlen
+    float half = 6.4;              // halbe Breite
+    float gap = 2 * half / (n + 1);   // Perlenabstand = 0,8 m
+    float stiffness = 1000;
+    float restLength = 0.8 * gap;  // 20 % kürzer als der Abstand -> ca. 96 N Vorspannung
+    float zeta = 0.05;
+
+    Body previous = anchor(-half, 0);
+    for (int i = 1; i <= n; i++) {
+      Body bead = mass("m_" + i, 0.01, 0.1, new PVector(-half + i * gap, 0));
+      tie(previous, bead, stiffness, restLength, zeta);
+      previous = bead;
+    }
+    Body right = anchor(half, 0);
+    tie(previous, right, stiffness, restLength, zeta);   // Verbindung zum rechten Anker nach der Schleife
+
+    mass("m", 5.0, 0.4, new PVector(0, 4));   // Fallender Ball
+  }
+}
+
 // Erzeugt das Szenario mit der Nummer `index` (Taste 1–8).
 Environment createScenario(int index) {
   switch (index) {
@@ -155,6 +195,7 @@ Environment createScenario(int index) {
     case 6: return new SpringOscillator();
     case 7: return new Chain();
     case 8: return new UnequalCollision();
+    case 9: return new Trampolin();
     default: return null;
   }
 }

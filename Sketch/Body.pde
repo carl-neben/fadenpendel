@@ -18,6 +18,10 @@ class Body implements UILabel, Selectable {
   String identifier;
   float mass;
   float radius;
+  float ekin;
+  float ymax = Float.NEGATIVE_INFINITY;
+  float epot;
+  float espann;
   PVector position;
   PVector velocity;
   ArrayList<Force> forces;

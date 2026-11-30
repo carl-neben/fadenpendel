@@ -12,6 +12,8 @@ void tick(float dt) {
 
         spring.b.applyForce(forces[0]);
         spring.a.applyForce(forces[1]);
+
+        
     }
 
     // !!! ERSTE IMPLEMENTIERUNG VON KOLLISION ÜBER IMPULSE
@@ -89,6 +91,8 @@ void tick(float dt) {
                 "|F_L|=" + round(drag.mag()*10)/10.0 + "\\,\\mathrm{N}",
             color(0, 0, 255)
             )); // Luftwiderstand
+
+
         }
         
 
@@ -104,20 +108,64 @@ void tick(float dt) {
         
         body.clearForces();
 
+        //Höchster bisher erreichter Punkt als Bezugspunkt für Epot
+        body.ymax = max(body.ymax , body.position.y);
+
         // Beschleunigung
         PVector a = res.div(body.mass);
-        
-        // Geschwindigkeits aenderung
+
+        // Geschwindigkeitsänderung
         PVector dv = a.mult(dt);
 
-        //Geschwindigkeits aenderung auf Geschwindigkeit addieren
         body.velocity = body.velocity.add(dv);
-        
-        // Zurueckgelegte Strecke
+
+        // Zurückgelegte Strecke
         PVector dp = PVector.mult(body.velocity, dt);
-        
-        // Neue Position
+
+        // Position aktualisieren
         body.position = body.position.add(dp);
+
+                // neue Position kann selbst der höchste Punkt sein
+        body.ymax = max(body.ymax, body.position.y);
+    }
+
+    
+    // Energien mit aktuellen Positions und Geschwindigkeits Werten Berechnen
+    updateEnergies();
+}
+
+// Kinetische, potenzielle und Spannenergie aller beweglichen Körper.
+//
+//   Ekin   = 1/2 * m * v^2
+//   Epot   = m * g * (y - ymax)       ymax = höchster erreichter Punkt  ->  Epot <= 0
+//   Espann = 1/2 * D * (l - l0)^2     je Feder, auf ihre Enden verteilt
+//
+// Ohne Luftwiderstand gilt: Ekin + Epot + Espann = konstant.
+
+void updateEnergies() {
+    for (Body body : env.getBodies()) {
+        body.ekin = 0.0;
+        body.epot = 0.0;
+        body.espann = 0.0;
+        if (body.fixed) continue;
+
+        body.ekin = 0.5 * body.mass * body.velocity.magSq();
+        body.epot = body.mass * env.gravity * (body.position.y - body.ymax);
+    }
+
+    for (Spring spring : env.getSprings()) {
+        float deltaL = spring.length() - spring.length;   // aktuelle Länge - Ruhelänge
+        float e = 0.5 * spring.stiffness * sq(deltaL);
+
+        // Feder an festem Anker: Energie gehört komplett dem beweglichen Ende.
+        // Zwischen zwei beweglichen Körpern: je zur Hälfte (nicht doppelt zählen!).
+        if (spring.a.fixed && spring.b.fixed) continue;
+        if (spring.a.fixed)      spring.b.espann += e;
+        else if (spring.b.fixed) spring.a.espann += e;
+        else {
+            spring.a.espann += 0.5 * e;
+            spring.b.espann += 0.5 * e;
+        }
     }
 }
 
