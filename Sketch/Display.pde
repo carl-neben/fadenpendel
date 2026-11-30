@@ -36,7 +36,10 @@ class Display {
                     if (updated.mag() <= b.radius) {
                         b.velocity = new PVector(0, 0);
                     } else {
-                        b.velocity = updated;
+                        b.velocity = PVector.sub(
+                            cam.closestGridPoint(PVector.add(b.position, updated)),
+                            b.position
+                        );
                     }
                 };
                 inspectorArrowOverlay.elements.add(arrow);
