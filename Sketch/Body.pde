@@ -22,8 +22,13 @@ class Body implements UILabel, Selectable {
   float ymax = Float.NEGATIVE_INFINITY;
   float epot;
   float espann;
+  float SimT;
+  Float Wendepunkt1;
+  Float Wendepunkt2;
+  float MathT;
   PVector position;
   PVector velocity;
+  PVector prevVelocity = new PVector (0,0);
   ArrayList<Force> forces;
   ArrayList<Force> lastForces;
   public boolean fixed;
