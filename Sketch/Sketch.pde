@@ -15,6 +15,7 @@ Display display = new Display();
 
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
 ScreenSpaceOverlay inspectorOverlay = new ScreenSpaceOverlay();
+WorldSpaceOverlay inspectorArrowOverlay = new WorldSpaceOverlay();
 
 ScreenSpaceElement inspector = null;
 ScreenSpaceOverlay.Entry inspectorEntry = null;
@@ -70,6 +71,7 @@ boolean running = false;
 boolean doStep = false;
 
 ScreenSpaceElement focused = null;
+WorldSpaceElement captured = null;
 
 void setup() {
   inpGravity.onValue = value -> {
@@ -137,6 +139,7 @@ void draw() {
 
   overlay.drawToScreen(cam); // ...dann UI
   inspectorOverlay.drawToScreen(cam);
+  inspectorArrowOverlay.draw(cam);
 
   pselected = selected;
 }
@@ -176,10 +179,11 @@ Spring getSpringAt(PVector world) {
 void mousePressed() {
   focus(null);
   PVector mouseScreen = new PVector(mouseX, mouseY);
+  PVector mouseWorld = cam.screenToWorld(mouseScreen);
   if (inspectorOverlay.handleMouse(mouseScreen)) return;
   if (overlay.handleMouse(mouseScreen)) return;
+  if (inspectorArrowOverlay.handleMouse(mouseWorld, cam)) return;
   inspectorOverlay.remove(inspector);
-  PVector mouseWorld = cam.screenToWorld(mouseScreen);
   selected = getBodyAt(mouseWorld);
   if (selected != null) {
     Body body = (Body) selected;
@@ -258,12 +262,23 @@ void drawThreadGuide(Camera cam, Spring holder, Body body) {
 }
 
 void mouseReleased() {
+  if (captured != null) {
+    captured.onRelease();
+    captured = null;
+  }
   guideBody = null;
   guideHolder = null;
   grabbed = null;
 }
 
 void mouseDragged(MouseEvent e) {
+  PVector mouseScreen = new PVector(mouseX, mouseY);
+  PVector mouseWorld = cam.screenToWorld(mouseScreen);
+  if (captured != null) {
+    captured.handleDrag(mouseWorld, e, cam);
+    return;
+  }
+
   guideBody = null;
   guideHolder = null;
 
@@ -310,6 +325,7 @@ void mouseDragged(MouseEvent e) {
 // Lädt ein Environment und gleicht die UI daran an.
 void loadEnvironment(Environment environment) {
   focus(null);                         // halb getippte Eingaben verwerfen
+  captured = null;
   env = environment;
   running = false;
   selected = null;

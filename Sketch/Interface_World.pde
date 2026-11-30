@@ -1,4 +1,13 @@
-// Elemente in Weltkoordinaten (siehe WorldSpaceElement in Interface_Element.pde).
+// Element, das in Weltkoordinaten (Meter) gezeichnet wird, z.B. Kräftepfeile oder
+// Labels. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
+// bereits aktiv.
+interface WorldSpaceElement {
+    void draw(Camera camera);
+
+    default boolean handleMouse(PVector worldPosition, Camera camera) { return false; }
+    default void handleDrag(PVector worldPosition, MouseEvent e, Camera camera) {}
+    default void onRelease() {}
+}
 
 // Ein LaTeX-Label, das an einem Punkt in Weltkoordinaten hängt.
 // Die Größe bleibt beim Zoomen gleich (immer THEME_LABEL_SIZE px), und
@@ -36,9 +45,12 @@ class Arrow implements WorldSpaceElement {
     final float HEAD_NOTCH    = 0.25; // Einkerbung hinten an der Spitze (TikZ "stealth"), Anteil der Länge
     final float LABEL_GAP     = 6;    // px zwischen Pfeil und Label
 
+    final float TIP_RADIUS = 5;
+
     PVector origin, vector;
     int stroke;
     WorldLabel label = null;  // null = kein Label
+    Consumer<PVector> onChange = null;
 
     Arrow(PVector origin, PVector vector, int stroke) {
         this.origin = origin.copy();
@@ -51,11 +63,23 @@ class Arrow implements WorldSpaceElement {
         this.label = new WorldLabel(tex, origin);
     }
 
+    void drawHandle(Camera camera, PVector position) {
+        push();
+        stroke(stroke);
+        fill(color(255));
+        circle(position.x, position.y, 2 * camera.screenToWorld(TIP_RADIUS));
+        pop();
+    }
+
     void draw(Camera camera) {
         float len = vector.mag();
-        if (len < 1e-6) return;  // kein sinnvoller Pfeil, keine Richtung
+        if (len < 1e-6) {
+            if (onChange == null) return;
+            drawHandle(camera, this.origin);
+            return;
+        } 
 
-        PVector tip  = PVector.add(origin, vector);
+        PVector tip  = tip();
         PVector dir  = PVector.div(vector, len);
         PVector perp = new PVector(-dir.y, dir.x);  // links von der Pfeilrichtung (Welt, y oben)
 
@@ -74,14 +98,18 @@ class Arrow implements WorldSpaceElement {
         line(origin.x, origin.y, notch.x, notch.y);
 
         // Gefüllte Spitze mit Einkerbung.
-        noStroke();
-        fill(stroke);
-        beginShape();
-        vertex(tip.x, tip.y);
-        vertex(back.x + perp.x * half, back.y + perp.y * half);
-        vertex(notch.x, notch.y);
-        vertex(back.x - perp.x * half, back.y - perp.y * half);
-        endShape(CLOSE);
+        if (onChange == null) {
+            noStroke();
+            fill(stroke);
+            beginShape();
+            vertex(tip.x, tip.y);
+            vertex(back.x + perp.x * half, back.y + perp.y * half);
+            vertex(notch.x, notch.y);
+            vertex(back.x - perp.x * half, back.y - perp.y * half);
+            endShape(CLOSE);
+        } else {
+            drawHandle(camera, this.tip());
+        }
         pop();
 
         if (label == null) return;
@@ -95,4 +123,22 @@ class Arrow implements WorldSpaceElement {
         label.pivot = new PVector((1 - perp.x) / 2, (1 + perp.y) / 2);
         label.draw(camera);
     }
+
+    PVector tip() {
+        return PVector.add(origin, vector);
+    }
+
+    boolean handleMouse(PVector worldPosition, Camera camera) { 
+        PVector delta = PVector.sub(worldPosition, tip());
+        if (delta.mag() <= camera.screenToWorld(TIP_RADIUS)) {
+            captured = this;
+            return true;
+        }
+        return false;
+    }
+
+    void handleDrag(PVector worldPosition, MouseEvent e, Camera camera) {
+        this.onChange.accept(PVector.sub(worldPosition, this.origin));
+    }
+    void onRelease() {}
 }

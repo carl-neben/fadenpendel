@@ -15,12 +15,12 @@ class Display {
 
         forceOverlay.elements.clear();
         velocityOverlay.elements.clear();
+        inspectorArrowOverlay.elements.clear();
         accelerationOverlay.elements.clear();
 
         for (Body b : env.getBodies()) {
             fill(fillBody);
             stroke(strokeBody);
-            if (b == selected) {  }
             cam.strokeWeight(1);
             b.draw(cam);
 
@@ -30,7 +30,20 @@ class Display {
                 forceOverlay.elements.add(new Arrow(b.position, PVector.mult(f.vector, FORCE_SCALE), f.stroke, f.label));
                 resulting.add(f.vector);
             }
-            if (round(b.velocity.mag() * 10) / 10.0 != 0.0) velocityOverlay.elements.add(new Arrow(b.position, b.velocity, THEME_VELOCITY, "\\vec v"));
+            if (b == selected && btnEditor.state) {
+                Arrow arrow = new Arrow(b.position, b.velocity, THEME_VELOCITY, "\\vec v_0");
+                arrow.onChange = updated -> {
+                    if (updated.mag() <= b.radius) {
+                        b.velocity = new PVector(0, 0);
+                    } else {
+                        b.velocity = updated;
+                    }
+                };
+                inspectorArrowOverlay.elements.add(arrow);
+            } else if (round(b.velocity.mag() * 10) / 10.0 != 0.0) {
+                Arrow arrow = new Arrow(b.position, b.velocity, THEME_VELOCITY, "\\vec v");
+                velocityOverlay.elements.add(arrow);
+            }
             PVector acceleration = PVector.div(resulting, b.mass);
             if (round(acceleration.mag() * 10) / 10.0 != 0.0) accelerationOverlay.elements.add(new Arrow(b.position, PVector.mult(acceleration, ACCELERATION_SCALE), THEME_ACCELERATION, "\\vec a"));
         }
