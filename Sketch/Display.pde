@@ -39,7 +39,7 @@ class Display {
         textAlign(LEFT, BASELINE);
         text("[Space] to pause", 30, height - 30);
         text("[Enter] to step", 30, height - 45);
-        text("[1-8] scenario", 30, height - 60);
+        text("[1-9] scenario", 30, height - 60);
 
         textAlign(LEFT, BASELINE);
         ArrayList<Body> bodies = env.getBodies();
@@ -51,6 +51,7 @@ class Display {
                 text("Ekin Body " + k + "= " + round(b1.ekin * 100.0)/100.0 + "J", width - 120, height - (15 + i*15));
                 text("Epot Body " + k + "= " + round(b1.epot * 100.0)/100.0 + "J", width - 240, height - (15 + i*15));
                 text("Espan Body " + k + "= " + round(b1.espann * 100.0)/100.0 + "J", width - 360, height - (15 + i*15));
+                text("Eges Body " + k + "= " + round((b1.ekin + b1.epot + b1.espann) * 100.0)/100.0 + "J", width - 480, height - (15 + i*15));
                 
                 k++;
                 //System.out.println(b1.ekin + b1.epot+ b1.espann);

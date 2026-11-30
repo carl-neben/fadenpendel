@@ -19,7 +19,7 @@ class Body implements UILabel {
   float mass;
   float radius;
   float ekin;
-  float yruhe;
+  float ymax = Float.NEGATIVE_INFINITY;
   float epot;
   float espann;
   PVector position;
