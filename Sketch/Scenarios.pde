@@ -164,16 +164,16 @@ class Trampolin extends Scenario {
   }
 
   Trampolin() {
-    int n = 25;                    // Anzahl Perlen
+    int n = 100;                    // Anzahl Punkte
     float half = 6.4;              // halbe Breite
     float gap = 2 * half / (n + 1);   // Perlenabstand = 0,8 m
-    float stiffness = 1000;
+    float stiffness = 1000 * 2;
     float restLength = 0.8 * gap;  // 20 % kürzer als der Abstand -> ca. 96 N Vorspannung
-    float zeta = 0.05;
+    float zeta = 0.5;
 
     Body previous = anchor(-half, 0);
     for (int i = 1; i <= n; i++) {
-      Body bead = mass("m_" + i, 0.01, 0.1, new PVector(-half + i * gap, 0));
+      Body bead = mass("m_" + i, 0.01, 0.01, new PVector(-half + i * gap, 0));
       tie(previous, bead, stiffness, restLength, zeta);
       previous = bead;
     }
