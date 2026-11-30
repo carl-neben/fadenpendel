@@ -30,7 +30,7 @@ class Display {
                 forceOverlay.elements.add(new Arrow(b.position, PVector.mult(f.vector, FORCE_SCALE), f.stroke, f.label));
                 resulting.add(f.vector);
             }
-            if (b == selected && btnEditor.state) {
+            if ((b == selected || b.velocity.mag() >= 1e-2) && btnEditor.state) {
                 Arrow arrow = new Arrow(b.position, b.velocity, THEME_VELOCITY, "\\vec v_0");
                 arrow.onChange = updated -> {
                     if (updated.mag() <= b.radius) {
