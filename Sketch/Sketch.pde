@@ -348,7 +348,7 @@ void focus(ScreenSpaceElement element) {
 }
 
 void keyPressed() {
-  if (selected != null && btnEditor.state && keyCode == BACKSPACE) {
+  if (selected != null && btnEditor.state && keyCode == BACKSPACE && focused == null) {
     env.bodies.remove(selected);
     env.springs.removeIf(s -> s.a == selected || s.b == selected);
     inspectorOverlay.remove(inspector);
