@@ -163,7 +163,7 @@ void updateEnergies() {
         if (body.fixed) continue;
 
         body.ekin = 0.5 * body.mass * body.velocity.magSq();
-        body.epot = body.mass * env.gravity * (body.position.y - body.ymax);
+        body.epot = body.mass * env.gravity * (body.position.y);
     }
 
     for (Spring spring : env.getSprings()) {

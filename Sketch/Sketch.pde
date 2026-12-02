@@ -45,6 +45,9 @@ ScreenSpaceElement editor = new Panel(new Rows(
   new Columns(btnEditor, new Label("\\text{Editor}"))
 ));
 
+Diagram energy = new Diagram(new PVector(200, 150));
+ScreenSpaceElement energyPanel = new Panel(energy);
+
 ScreenSpaceElement menu = new Rows(controls, constants);
 
 WorldSpaceOverlay forceOverlay = new WorldSpaceOverlay();
@@ -69,6 +72,7 @@ float last;
 
 boolean running = false;
 boolean doStep = false;
+boolean didStep = false;
 
 ScreenSpaceElement focused = null;
 WorldSpaceElement captured = null;
@@ -77,6 +81,8 @@ void setup() {
   inpGravity.onValue = value -> {
     env.gravity = value;
   };
+
+  energy.addData("total");
 
   size(1280, 800);
   pixelDensity(2);
@@ -95,6 +101,7 @@ void setup() {
 
   overlay.add(menu, TOP_LEFT, new PVector(50, 50));
   overlay.add(editor, TOP_RIGHT, new PVector(-50, 50));
+  overlay.add(energyPanel, BOTTOM_RIGHT, new PVector(-50, -50));
 
   // Um dt (Δd; delta time), also die Zeitdifferenz der letzten Frames
   // zu berrechnen (wodurch die Simulation konstant und unabhängig von 
@@ -117,6 +124,8 @@ void draw() {
   mouseVelocity = PVector.sub(mouseNow, mouseWorld).div(max(dt, 1e-3));
   mouseWorld = mouseNow;
 
+  if (running || doStep) didStep = true;
+
   // 240 Steps pro Sekunde. Pro Frame werden alle Steps "aufgeholt", die während Δd hätten
   // passieren müssen.
   accumulator += speed * dt;
@@ -124,6 +133,13 @@ void draw() {
     tick(STEP); // (siehe Sketch/Simulation.pde)
     accumulator -= STEP;
   }
+
+  float totalEnergy = 0.0;
+  for (Body b : env.bodies) {
+    totalEnergy += b.ekin + b.epot + b.espann;
+  }
+  
+  if (didStep) energy.add("total", new PVector(simTime, totalEnergy));
 
   background(THEME_BACKGROUND);
 
@@ -142,6 +158,7 @@ void draw() {
   inspectorArrowOverlay.draw(cam);
 
   pselected = selected;
+  didStep = false;
 }
 
 Body getBodyAt(PVector world) {
@@ -332,6 +349,7 @@ void loadEnvironment(Environment environment) {
   inspectorOverlay.remove(inspector);
   inspector = null;
   inspectorEntry = null;
+  energy.clear();
   simTime = 0;
   inpGravity.setValue(env.gravity);    // Feld zeigt, was wirklich gilt
 }

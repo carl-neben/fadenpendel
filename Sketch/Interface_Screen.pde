@@ -2,6 +2,8 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.Predicate;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 // Element, das in Bildschirmkoordinaten (px) gezeichnet wird, z.B. Toggles oder
 // Textfelder. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
@@ -391,5 +393,82 @@ class NumberField extends TextField {
     void setValue(float value) {
         committed = str(value);
         setText(committed);
+    }
+}
+
+class Diagram implements ScreenSpaceElement {
+    PVector size;
+    int length = 240;
+    HashMap<String, Deque<PVector>> datas = new HashMap();
+
+    Diagram(PVector size) {
+        this.size = size;
+    }
+
+    void addData(String ident) {
+        this.datas.put(ident, new ArrayDeque());
+    }
+
+    void add(String ident, PVector data) {
+        if (this.datas.get(ident).size() >= this.length) {
+            this.datas.get(ident).removeFirst();
+        }
+        this.datas.get(ident).addLast(data);
+    }
+
+    public ArrayList<PVector> getLogs(String ident) {
+        return new ArrayList(this.datas.get(ident));
+    }
+
+    PVector dimensions() {
+        return this.size;
+    }
+
+    void drawData(Deque<PVector> data, Rectangle bounds) {
+        float minX = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+        for (PVector entry : data) {
+            minX = min(entry.x, minX);
+            maxX = max(entry.x, maxX);
+            minY = min(entry.y, minY);
+            maxY = max(entry.y, maxY);
+        }
+
+        // Mindestspanne in y: Sonst würde winziges numerisches Rauschen auf die volle
+        // Höhe gestreckt. Der Bereich wird dazu symmetrisch um die Mitte erweitert.
+        float minSpan = max(1.0, 0.1 * max(abs(minY), abs(maxY)));
+        if (maxY - minY < minSpan) {
+            float mid = 0.5 * (minY + maxY);
+            minY = mid - 0.5 * minSpan;
+            maxY = mid + 0.5 * minSpan;
+        }
+
+        float dx = maxX - minX;
+        float dy = maxY - minY;
+
+        for (PVector entry : data) {
+            fill(color(255, 0, 0));
+            // dx == 0 (z.B. nur ein Punkt): Punkt links zeichnen statt durch 0 zu teilen.
+            float rx = dx > 0 ? (entry.x - minX) / dx : 0.0;
+            // Bildschirm-y zeigt nach unten, daher 1 - ... (hohe Energie oben).
+            float ry = 1.0 - (entry.y - minY) / dy;
+            PVector relative = new PVector(rx, ry);
+            PVector absolute = bounds.absolute(relative);
+            circle(absolute.x, absolute.y, 4);
+        }
+    }
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        push();
+        for (Deque<PVector> data : this.datas.values()) {
+            drawData(data, bounds);
+        }
+        pop();
+    }
+
+    void clear() {
+        this.datas.clear();
     }
 }
