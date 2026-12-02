@@ -94,10 +94,12 @@ class Body implements Selectable {
   }
 
   float kineticEnergy() {
+    if (this.fixed) return 0.0;
     return 0.5 * this.mass * this.velocity.mag() * this.velocity.mag();
   }
 
   float potentialEnergy(float g) {
+    if (this.fixed) return 0.0;
     return this.mass * g * this.position.y; // => y = 0 ist der Nullpunkt
   }
 }
