@@ -1,22 +1,16 @@
-class Body implements Selectable {
+abstract class Body implements Selectable, Inspectable {
   String identifier;
   float mass;
-  float radius;
-  float ekin;
-  float ymax = Float.NEGATIVE_INFINITY;
-  float epot;
-  float espann;
   PVector position;
   PVector velocity;
   ArrayList<Force> forces;
   ArrayList<Force> lastForces;
   public boolean fixed;
 
-  Body(String identifier, float mass, float radius, boolean fixed) {
+  Body(String identifier, float mass, boolean fixed) {
     this.identifier = identifier;
 
-    this.mass = mass; //Masse Definieren
-    this.radius = radius; //Groesse Definieren
+    this.mass = mass;
     
     this.forces = new ArrayList();
     this.lastForces = new ArrayList();
@@ -26,21 +20,16 @@ class Body implements Selectable {
     this.fixed = fixed;
   }
   
-  // Tiefe Kopie: Position und Geschwindigkeit werden als neue PVectors
-  // angelegt, damit Original und Kopie sich nicht gegenseitig verändern.
-  // Kräfte starten leer, sie werden in jedem Tick neu berechnet.
-  Body copy() {
-    Body copy = new Body(identifier, mass, radius, fixed);
-    copy.position = position.copy();
-    copy.velocity = velocity.copy();
-    return copy;
-  }
+  abstract Body copy();
+  abstract Rectangle aabb();
 
   void drawBounding(Camera camera, float gap) {
+    Rectangle bounds = this.aabb();
+
     fill(color(THEME_SELECTION, 100));
     stroke(color(THEME_SELECTION));
     camera.strokeWeight(1.5);
-    rect(position.x - (radius + gap), position.y - (radius + gap), 2 * (radius + gap), 2 * (radius + gap));
+    rect(bounds.position.x - gap, bounds.position.y - gap, bounds.size.x + 2 * gap, bounds.size.y + 2 * gap);
   }
 
   void setPosition(PVector updated) {
@@ -68,11 +57,66 @@ class Body implements Selectable {
     forces.clear();
   }
 
+  abstract void draw(Camera camera);
+
+  PVector attach() {
+    return this.position;
+  }
+
+  float kineticEnergy() {
+    if (this.fixed) return 0.0;
+    return 0.5 * this.mass * this.velocity.mag() * this.velocity.mag();
+  }
+
+  float potentialEnergy(float g) {
+    if (this.fixed) return 0.0;
+    return this.mass * g * this.position.y; // => y = 0 ist der Nullpunkt
+  }
+
+  abstract boolean contains(PVector absolute, float margin);
+  boolean contains(PVector absolute) { return this.contains(absolute, 0.0); }
+
+  Inspector createInspector() {
+    return new BodyInspector(this);
+  }
+
+  void addInspectorRows(Rows rows) {}
+}
+
+class Circle extends Body {
+  float radius;
+
+  Circle(String identifier, float mass, float radius, boolean fixed) {
+    super(identifier, mass, fixed);
+    this.radius = radius;
+  }
+
+  Circle copy() {
+    Circle circle = new Circle(this.identifier, this.mass, this.radius, this.fixed);
+    circle.velocity = this.velocity.copy();
+    circle.position = this.position.copy();
+    circle.forces = new ArrayList(this.forces);
+    circle.lastForces = new ArrayList(this.lastForces);
+    return circle;
+  }
+
+  Rectangle aabb() {
+    return new Rectangle(
+      new PVector(position.x, position.y),
+      new PVector(radius, radius)
+    );
+  }
+
+  boolean contains(PVector absolute, float margin) {
+    float dist = PVector.dist(absolute, this.position);
+    return dist <= (this.radius + margin);
+  }
+
   void draw(Camera camera) {
     if (fixed) drawFixed(camera);
     else circle(position.x, position.y, radius * 2);
   }
-  
+
   void drawFixed(Camera camera) {
     float width = 2 * radius;
     float h = 0.1;                 // Höhe der Schraffur und ungefährer Abstand
@@ -89,17 +133,7 @@ class Body implements Selectable {
     }
   }
 
-  PVector attach() {
-    return this.position;
-  }
-
-  float kineticEnergy() {
-    if (this.fixed) return 0.0;
-    return 0.5 * this.mass * this.velocity.mag() * this.velocity.mag();
-  }
-
-  float potentialEnergy(float g) {
-    if (this.fixed) return 0.0;
-    return this.mass * g * this.position.y; // => y = 0 ist der Nullpunkt
+  void addInspectorRows(Rows rows) {
+    rows.elements.add(row("r=", positiveField(radius, v -> { radius = v; }), "\\mathrm{m}"));
   }
 }

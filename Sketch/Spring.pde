@@ -1,6 +1,6 @@
 final float THREAD_STIFFNESS = 1e5;
 
-class Spring implements Selectable {
+class Spring implements Selectable, Inspectable {
     public static final int PEAKS_PER_DISTANCE = 2;
 
     float stiffness;
@@ -163,5 +163,9 @@ class Spring implements Selectable {
 
     float extension() {
         return length() - length;
+    }
+
+    Inspector createInspector() {
+        return new SpringInspector(this);
     }
 }
