@@ -81,6 +81,9 @@ abstract class Body implements Selectable, Inspectable {
   }
 
   void addInspectorRows(Rows rows) {}
+
+  abstract Contact contact(Body other);
+  abstract float dragArea();
 }
 
 class Circle extends Body {
@@ -99,6 +102,19 @@ class Circle extends Body {
     circle.lastForces = new ArrayList(this.lastForces);
     return circle;
   }
+
+  Contact contact(Body other) {
+    if (!(other instanceof Circle)) return null;   // other shape pairs: later
+    Circle c = (Circle) other;
+    PVector delta = PVector.sub(c.position, position);
+    float distance = delta.mag();
+    float depth = radius + c.radius - distance;
+    if (depth < 0 || distance < 1e-9) return null;
+    PVector normal = delta.div(distance);
+    return new Contact(normal, depth, PVector.add(position, PVector.mult(normal, radius - depth / 2)));
+  }
+
+  float dragArea() { return 0.4 * PI * radius * radius; }   // sphere: c_w ≈ 0.4
 
   Rectangle aabb() {
     return new Rectangle(
