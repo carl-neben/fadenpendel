@@ -118,8 +118,8 @@ class Circle extends Body {
 
   Rectangle aabb() {
     return new Rectangle(
-      new PVector(position.x, position.y),
-      new PVector(radius, radius)
+      new PVector(position.x - radius, position.y - radius),
+      new PVector(2 * radius, 2 * radius)
     );
   }
 
