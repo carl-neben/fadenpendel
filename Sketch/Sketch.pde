@@ -19,6 +19,8 @@ WorldSpaceOverlay inspectorArrowOverlay = new WorldSpaceOverlay();
 
 ScreenSpaceElement inspector = null;
 ScreenSpaceOverlay.Entry inspectorEntry = null;
+Diagram inspectorEnergy = new Diagram(new PVector(150, 100));
+ScreenSpaceElement inspectorEnergyPanel = new Panel(inspectorEnergy);
 
 Toggle btnForce = new Toggle();
 Toggle btnVelocity = new Toggle();
@@ -45,7 +47,7 @@ ScreenSpaceElement editor = new Panel(new Rows(
   new Columns(btnEditor, new Label("\\text{Editor}"))
 ));
 
-Diagram energy = new Diagram(new PVector(260, 140));
+Diagram energy = new Diagram(new PVector(300, 150));
 ScreenSpaceElement energyPanel = new Panel(energy);
 
 ScreenSpaceElement menu = new Rows(controls, constants);
@@ -103,10 +105,10 @@ void setup() {
 
   // Linien des Energiediagramms: Farben wie die zugehörigen Pfeile,
   // Gesamtenergie dunkel und dicker (die eigentliche Aussage), zuletzt = obenauf.
-  energy.addData("kinetic",   color(THEME_VELOCITY, 200),      1.0);
-  energy.addData("potential", color(THEME_FORCE_GRAVITY, 200), 1.0);
-  energy.addData("elastic",   color(THEME_FORCE_SPRING, 200),  1.0);
-  energy.addData("total",     color(30),                       2.0);
+  energy.addData("kinetic",   "E_\\text{kin}",   color(THEME_VELOCITY, 150),      1.2);
+  energy.addData("potential", "E_\\text{pot}",   color(THEME_FORCE_GRAVITY, 150), 1.2);
+  energy.addData("elastic",   "E_\\text{spann}", color(THEME_FORCE_SPRING, 150),  1.2);
+  energy.addData("total",     "E_\\text{ges}",   color(30),                       2.2);
 
   // Um dt (Δd; delta time), also die Zeitdifferenz der letzten Frames
   // zu berrechnen (wodurch die Simulation konstant und unabhängig von 
@@ -143,6 +145,14 @@ void draw() {
   if (didStep) energy.add("kinetic", new PVector(simTime, env.kineticEnergy()));
   if (didStep) energy.add("potential", new PVector(simTime, env.potentialEnergy()));
   if (didStep) energy.add("elastic", new PVector(simTime, env.elasticEnergy()));
+  if (didStep && selected != null && selected instanceof Body) {
+    Body body = (Body) selected;
+    inspectorEnergy.add("kinetic", new PVector(simTime, body.kineticEnergy()));
+    inspectorEnergy.add("potential", new PVector(simTime, body.potentialEnergy(env.gravity)));
+  } else if (didStep && selected != null && selected instanceof Spring) {
+    Spring spring = (Spring) selected;
+    inspectorEnergy.add("elastic", new PVector(simTime, spring.elasticEnergy()));
+  }
 
   background(THEME_BACKGROUND);
 
@@ -211,11 +221,12 @@ void mousePressed() {
     mass.onValue = value -> { body.mass = value; };
     NumberField radius = new NumberField(body.radius, value -> value > 0);
     radius.onValue = value -> { body.radius = value; };
-    inspector = new Panel(new Rows(
+    inspector = new Columns(new Panel(new Rows(
       new Columns(new Label("m="), mass, new Label("\\mathrm{kg}")),
       new Columns(new Label("r="), radius, new Label("\\mathrm{m}"))
-    ));
+    )), inspectorEnergyPanel);
     inspectorEntry = inspectorOverlay.add(inspector, TOP_LEFT, CENTRE_LEFT, PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0)));
+    inspectorEnergy.clear();
     return;
   }
   selected = getSpringAt(mouseWorld);
@@ -231,13 +242,14 @@ void mousePressed() {
         new Columns(new Label("l_0="), length, new Label("\\mathrm{m}"))
       ));
     } else {
-      inspector = new Panel(new Rows(
+      inspector = new Columns(new Panel(new Rows(
         new Columns(new Label("k="), stiffness, new Label("\\mathrm{N}/\\mathrm{m}")),
         new Columns(new Label("l_0="), length, new Label("\\mathrm{m}")),
         new Columns(new Label("\\Delta l="), deltaLength, new Label("\\mathrm{m}"))
-      ));
+      )), inspectorEnergyPanel);
     }
     inspectorEntry = inspectorOverlay.add(inspector, TOP_LEFT, CENTRE_LEFT, PVector.add(cam.worldToScreen(selected.attach()), new PVector(20, 0)));    
+    inspectorEnergy.clear();
     return;
   }
 

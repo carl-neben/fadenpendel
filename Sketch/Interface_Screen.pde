@@ -398,10 +398,15 @@ class NumberField extends TextField {
 }
 
 class Diagram implements ScreenSpaceElement {
-    final float TEXT_SIZE     = 10;
-    final float LEGEND_ROW    = 14;   // Höhe einer Legendenzeile
-    final float LEGEND_GAP    = 12;   // Abstand zwischen zwei Legendeneinträgen
-    final float MARGIN_BOTTOM = 14;   // Platz für die Zeitachse
+    final float LABEL_SIZE    = 13;   // Beschriftung am Linienende
+    final float AXIS_SIZE     = 11;
+    final java.awt.Color AXIS_COLOR = new java.awt.Color(120, 120, 120);
+
+    final float LABEL_GAP     = 8;    // Abstand Linienende -> Beschriftung
+    final float LABEL_SPACING = 3;    // Mindestabstand zweier Beschriftungen übereinander
+    final float MARGIN_TOP    = 6;    // Luft über der obersten Achsenzahl
+    final float MARGIN_BOTTOM = 20;   // Platz für die Zeitachse
+    final float HEADROOM      = 0.08; // Anteil Luft über/unter den Linien
     final int   TICKS         = 4;    // ungefähre Anzahl Hilfslinien
     final float SMOOTHING     = 0.1;  // wie schnell der y-Bereich nachzieht (0..1)
 
@@ -409,8 +414,12 @@ class Diagram implements ScreenSpaceElement {
     int length = 240;
     // LinkedHashMap: Reihenfolge der Legende = Reihenfolge des Hinzufügens.
     LinkedHashMap<String, Deque<PVector>> datas = new LinkedHashMap();
+    HashMap<String, String> labels = new HashMap();   // TeX-Beschriftung am Linienende
     HashMap<String, Integer> colors = new HashMap();
     HashMap<String, Float> weights = new HashMap();
+
+    // Eigener Cache für farbige TeX-Icons (latexIcon() färbt immer schwarz).
+    HashMap<String, TeXIcon> icons = new HashMap();
 
     // Angezeigter y-Bereich {minY, maxY}. Wird jeden Frame nur ein Stück in Richtung
     // des Zielbereichs bewegt, damit Achse und Beschriftung nicht springen.
@@ -424,16 +433,17 @@ class Diagram implements ScreenSpaceElement {
         return this.size;
     }
 
-    // Neue Linie mit fester Farbe und Strichstärke anlegen.
-    void addData(String ident, int c, float weight) {
+    // Neue Linie anlegen: ident für add(...), label als TeX für die Beschriftung.
+    void addData(String ident, String label, int c, float weight) {
         this.datas.put(ident, new ArrayDeque());
+        this.labels.put(ident, label);
         this.colors.put(ident, c);
         this.weights.put(ident, weight);
     }
 
     // Fallback für Linien, die ohne addData(...) direkt über add(...) entstehen.
     void addData(String ident) {
-        addData(ident, newColor(this.datas.size()), 1.0);
+        addData(ident, "\\text{" + ident + "}", newColor(this.datas.size()), 1.0);
     }
 
     // Farbton springt jeweils um den goldenen Winkel (~137.5°).
@@ -462,6 +472,8 @@ class Diagram implements ScreenSpaceElement {
         for (Deque<PVector> data : this.datas.values()) data.clear();
         this.shown = null;
     }
+
+    // ---- Wertebereich ------------------------------------------------------------
 
     // Gemeinsamer Wertebereich aller Linien: {minX, maxX, minY, maxY}.
     float[] range() {
@@ -502,73 +514,141 @@ class Diagram implements ScreenSpaceElement {
         return plot.absolute(new PVector(rx, ry));
     }
 
-    // Legende als Fließtext: Einträge nebeneinander, Umbruch wenn die Breite nicht reicht.
-    // Gibt die benötigte Höhe zurück.
-    float drawLegend(Rectangle bounds) {
-        if (this.datas.isEmpty()) return 0;
-        float x = 0, y = 0;
-        for (String ident : this.datas.keySet()) {
-            float w = 10 + textWidth(ident);
-            if (x > 0 && x + w > bounds.size.x) {
-                x = 0;
-                y += LEGEND_ROW;
-            }
-            float cx = bounds.position.x + x;
-            float cy = bounds.position.y + y + LEGEND_ROW / 2;
+    // ---- TeX -----------------------------------------------------------------------
 
-            noStroke();
-            fill(this.colors.get(ident));
-            circle(cx + 3, cy, 6);
-
-            fill(0, 180);
-            textAlign(LEFT, CENTER);
-            text(ident, cx + 10, cy);
-
-            x += w + LEGEND_GAP;
+    TeXIcon icon(String tex, float size, java.awt.Color c) {
+        String key = size + "|" + c.getRGB() + "|" + tex;
+        TeXIcon icon = this.icons.get(key);
+        if (icon == null) {
+            icon = new TeXFormula(tex).createTeXIcon(TeXConstants.STYLE_DISPLAY, size);
+            icon.setForeground(c);
+            this.icons.put(key, icon);
         }
-        return y + LEGEND_ROW + 6;
+        return icon;
     }
 
-    // Waagerechte Hilfslinien mit Beschriftung. Gibt die Breite der Beschriftung zurück,
-    // damit die Zeichenfläche rechts daneben beginnen kann.
-    float labelWidth(float lo, float hi, float step, int decimals) {
+    TeXIcon axisIcon(String tex) {
+        return icon(tex, AXIS_SIZE, AXIS_COLOR);
+    }
+
+    // Beschriftung einer Linie in ihrer Farbe (voll deckend, damit der Text lesbar bleibt).
+    TeXIcon labelIcon(String ident) {
+        java.awt.Color c = new java.awt.Color(this.colors.get(ident) & 0xFFFFFF);
+        return icon(this.labels.get(ident), LABEL_SIZE, c);
+    }
+
+    // Zahl als TeX, mit deutschem Dezimalkomma ({,} verhindert den Abstand nach dem Komma).
+    String texNumber(float v, int decimals) {
+        return nf(v, 0, decimals).replace(".", ",").replace(",", "{,}");
+    }
+
+    // Zeichnet ein TeX-Icon. alignX: LEFT/RIGHT, die y-Koordinate ist die Mitte
+    // der Zeile (Unterlängen zählen nicht mit, wie bei Label).
+    void drawIcon(Camera camera, TeXIcon icon, float x, float y, int alignX) {
+        float h = icon.getIconHeight() - icon.getIconDepth();
+        float left = alignX == RIGHT ? x - icon.getIconWidth() : x;
+        float baseline = y + h / 2;
+        camera.latexScreen(icon, left, baseline + icon.getIconDepth());
+    }
+
+    float iconHeight(TeXIcon icon) {
+        return icon.getIconHeight() - icon.getIconDepth();
+    }
+
+    // ---- Zeichnen ------------------------------------------------------------------
+
+    // Breite des Platzes rechts für die Beschriftungen an den Linienenden.
+    float labelsWidth() {
         float w = 0;
-        for (int k = ceil(lo / step); k * step <= hi; k++) {
-            w = max(w, textWidth(nf(k * step, 0, decimals)));
+        for (String ident : this.datas.keySet()) {
+            w = max(w, labelIcon(ident).getIconWidth());
         }
-        return w + textWidth(" J") + 6;
+        return w + LABEL_GAP;
     }
 
-    void drawGrid(Rectangle plot, float[] r, float step, int decimals) {
+    // Beschriftung am rechten Ende jeder Linie, auf Höhe des letzten Werts. Liegen zwei
+    // Werte zu dicht beieinander, werden die Beschriftungen auseinandergeschoben.
+    void drawEndLabels(Camera camera, Rectangle plot, float[] r) {
+        ArrayList<String> idents = new ArrayList();
+        HashMap<String, Float> ys = new HashMap();
+        for (String ident : this.datas.keySet()) {
+            Deque<PVector> data = this.datas.get(ident);
+            if (data.isEmpty()) continue;
+            PVector last = data.peekLast();
+            idents.add(ident);
+            ys.put(ident, toScreen(last.x, last.y, plot, r).y);
+        }
+        idents.sort((a, b) -> Float.compare(ys.get(a), ys.get(b)));  // von oben nach unten
+
+        // Von oben nach unten: jede Beschriftung mindestens eine Zeile unter der vorigen.
+        float[] pos = new float[idents.size()];
+        for (int i = 0; i < idents.size(); i++) {
+            float h = iconHeight(labelIcon(idents.get(i)));
+            pos[i] = ys.get(idents.get(i));
+            if (i > 0) pos[i] = max(pos[i], pos[i - 1] + h + LABEL_SPACING);
+        }
+        // Ragt die unterste über die Zeichenfläche hinaus, alles von unten wieder hochschieben.
+        float bottom = plot.position.y + plot.size.y;
+        for (int i = idents.size() - 1; i >= 0; i--) {
+            float h = iconHeight(labelIcon(idents.get(i)));
+            if (i == idents.size() - 1) pos[i] = min(pos[i], bottom - h / 2);
+            else pos[i] = min(pos[i], pos[i + 1] - h - LABEL_SPACING);
+        }
+
+        float right = plot.position.x + plot.size.x;
+        for (int i = 0; i < idents.size(); i++) {
+            String ident = idents.get(i);
+            // Punkt am Linienende = aktueller Wert
+            noStroke();
+            fill(this.colors.get(ident) | 0xFF000000);
+            circle(right, ys.get(ident), 5);
+
+            drawIcon(camera, labelIcon(ident), right + LABEL_GAP, pos[i], LEFT);
+        }
+    }
+
+    // Werte der Hilfslinien im Bereich [lo, hi].
+    ArrayList<Float> ticks(float lo, float hi, float step) {
+        ArrayList<Float> result = new ArrayList();
+        for (int k = ceil(lo / step); k * step <= hi; k++) result.add(k * step);
+        return result;
+    }
+
+    // Achsenzahl; die oberste bekommt die Einheit, damit sie nicht an jeder Zeile steht.
+    String tickLabel(float v, int decimals, boolean withUnit) {
+        return texNumber(v, decimals) + (withUnit ? "\\,\\text{J}" : "");
+    }
+
+    void drawGrid(Camera camera, Rectangle plot, float[] r, float step, int decimals) {
         float left = plot.position.x;
         float right = left + plot.size.x;
-        for (int k = ceil(r[2] / step); k * step <= r[3]; k++) {
-            float v = k * step;
+        ArrayList<Float> values = ticks(r[2], r[3], step);
+        for (int i = 0; i < values.size(); i++) {
+            float v = values.get(i);
             float y = toScreen(r[0], v, plot, r).y;
 
-            stroke(0, k == 0 ? 70 : 22);  // Nulllinie etwas kräftiger
+            stroke(0, abs(v) < step / 2 ? 60 : 18);  // Nulllinie etwas kräftiger
             strokeWeight(0.5);
             line(left, y, right, y);
 
-            noStroke();
-            fill(0, 140);
-            textAlign(RIGHT, CENTER);
-            text(nf(v, 0, decimals) + " J", left - 6, y);
+            drawIcon(camera, axisIcon(tickLabel(v, decimals, i == values.size() - 1)), left - 8, y, RIGHT);
         }
     }
 
-    // Zeitachse relativ zu jetzt: links "−4.0 s", rechts "jetzt".
-    void drawTimeAxis(Rectangle plot, float[] r) {
+    // Zeitachse relativ zu jetzt: links "−4,1 s", rechts "jetzt".
+    void drawTimeAxis(Camera camera, Rectangle plot, float[] r) {
         float left = plot.position.x;
         float right = left + plot.size.x;
         float bottom = plot.position.y + plot.size.y;
+        float y = bottom + MARGIN_BOTTOM / 2 + 2;
 
-        noStroke();
-        fill(0, 140);
-        textAlign(LEFT, TOP);
-        text("-" + nf(r[1] - r[0], 0, 1) + " s", left, bottom + 3);
-        textAlign(RIGHT, TOP);
-        text("jetzt", right, bottom + 3);
+        // Dünne x-Achse als Abschluss der Zeichenfläche
+        stroke(0, 45);
+        strokeWeight(0.5);
+        line(left, bottom, right, bottom);
+
+        drawIcon(camera, axisIcon("-" + texNumber(r[1] - r[0], 1) + "\\,\\text{s}"), left, y, LEFT);
+        drawIcon(camera, axisIcon("\\text{jetzt}"), right, y, RIGHT);
     }
 
     void drawData(Deque<PVector> data, Rectangle plot, float[] r) {
@@ -583,50 +663,63 @@ class Diagram implements ScreenSpaceElement {
 
     void drawToScreen(Camera camera, Rectangle bounds) {
         push();
-        textSize(TEXT_SIZE);
 
-        float legendHeight = drawLegend(bounds);
-
-        float[] r = range();
-        if (Float.isInfinite(r[0])) {  // noch keine Daten
-            pop();
-            return;
-        }
-
-        // Ziel-y-Bereich auf ganze Vielfache von step runden, dann weich nachziehen.
-        float step = niceStep(r[3] - r[2], TICKS);
-        float lo = floor(r[2] / step) * step;
-        float hi = ceil(r[3] / step) * step;
-        if (this.shown == null) this.shown = new float[] { lo, hi };
-        this.shown[0] = lerp(this.shown[0], lo, SMOOTHING);
-        this.shown[1] = lerp(this.shown[1], hi, SMOOTHING);
-        float[] view = { r[0], r[1], this.shown[0], this.shown[1] };
-
-        // Hilfslinien nach dem angezeigten Bereich, nicht nach dem Ziel (sonst entstehen
-        // beim Nachziehen kurzzeitig sehr viele Linien).
-        float gridStep = niceStep(view[3] - view[2], TICKS);
-        int decimals = max(0, -floor(log(gridStep) / log(10)));
-        float marginLeft = labelWidth(view[2], view[3], gridStep, decimals);
-
-        Rectangle plot = new Rectangle(
-            new PVector(bounds.position.x + marginLeft, bounds.position.y + legendHeight),
-            new PVector(bounds.size.x - marginLeft, bounds.size.y - legendHeight - MARGIN_BOTTOM)
-        );
-
-        drawGrid(plot, view, gridStep, decimals);
-        drawTimeAxis(plot, view);
-
-        // Linien auf die Zeichenfläche begrenzen (der y-Bereich hinkt beim Nachziehen hinterher).
-        clip(plot.position.x, plot.position.y - 2, plot.size.x, plot.size.y + 4);
+        // Java2D rastet Linien standardmäßig auf ganze Pixel ein, dadurch entstehen bei
+        // flachen Kurven Treppenstufen. STROKE_PURE schaltet das nur für das Diagramm ab.
+        hint(ENABLE_STROKE_PURE);
         strokeJoin(ROUND);
         strokeCap(ROUND);
-        for (String ident : this.datas.keySet()) {
-            stroke(this.colors.get(ident));
-            strokeWeight(this.weights.get(ident));
-            drawData(this.datas.get(ident), plot, view);
-        }
-        noClip();
 
+        float top = bounds.position.y + MARGIN_TOP;
+
+        float[] r = range();
+        if (!Float.isInfinite(r[0])) {  // sonst: noch keine Daten
+            // Ziel-y-Bereich: Daten plus etwas Luft oben und unten, dann weich nachziehen.
+            float pad = HEADROOM * (r[3] - r[2]);
+            float lo = r[2] - pad;
+            float hi = r[3] + pad;
+            if (this.shown == null) this.shown = new float[] { lo, hi };
+            this.shown[0] = lerp(this.shown[0], lo, SMOOTHING);
+            this.shown[1] = lerp(this.shown[1], hi, SMOOTHING);
+            float[] view = { r[0], r[1], this.shown[0], this.shown[1] };
+
+            // Hilfslinien nach dem angezeigten Bereich, nicht nach dem Ziel (sonst entstehen
+            // beim Nachziehen kurzzeitig sehr viele Linien).
+            float step = niceStep(view[3] - view[2], TICKS);
+            int decimals = max(0, -floor(log(step) / log(10)));
+
+            // Platz links so breit wie die breiteste Zahl.
+            float marginLeft = 0;
+            ArrayList<Float> values = ticks(view[2], view[3], step);
+            for (int i = 0; i < values.size(); i++) {
+                String tex = tickLabel(values.get(i), decimals, i == values.size() - 1);
+                marginLeft = max(marginLeft, axisIcon(tex).getIconWidth());
+            }
+            marginLeft += 8;
+            float marginRight = labelsWidth();
+
+            float bottom = bounds.position.y + bounds.size.y - MARGIN_BOTTOM;
+            Rectangle plot = new Rectangle(
+                new PVector(bounds.position.x + marginLeft, top),
+                new PVector(bounds.size.x - marginLeft - marginRight, bottom - top)
+            );
+
+            drawGrid(camera, plot, view, step, decimals);
+            drawTimeAxis(camera, plot, view);
+
+            // Linien auf die Zeichenfläche begrenzen (der y-Bereich hinkt beim Nachziehen hinterher).
+            clip(plot.position.x - 2, plot.position.y - 2, plot.size.x + 4, plot.size.y + 4);
+            for (String ident : this.datas.keySet()) {
+                stroke(this.colors.get(ident));
+                strokeWeight(this.weights.get(ident));
+                drawData(this.datas.get(ident), plot, view);
+            }
+            noClip();
+
+            drawEndLabels(camera, plot, view);
+        }
+
+        hint(DISABLE_STROKE_PURE);
         pop();
     }
 }
