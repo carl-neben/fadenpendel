@@ -92,4 +92,12 @@ class Body implements Selectable {
   PVector attach() {
     return this.position;
   }
+
+  float kineticEnergy() {
+    return 0.5 * this.mass * this.velocity.mag() * this.velocity.mag();
+  }
+
+  float potentialEnergy(float g) {
+    return this.mass * g * this.position.y; // => y = 0 ist der Nullpunkt
+  }
 }

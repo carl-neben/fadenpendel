@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 import java.util.function.Predicate;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 
 // Element, das in Bildschirmkoordinaten (px) gezeichnet wird, z.B. Toggles oder
 // Textfelder. Beim Aufruf ist die Kameratransformation (cam.enter() / cam.leave)
@@ -397,78 +398,235 @@ class NumberField extends TextField {
 }
 
 class Diagram implements ScreenSpaceElement {
+    final float TEXT_SIZE     = 10;
+    final float LEGEND_ROW    = 14;   // Höhe einer Legendenzeile
+    final float LEGEND_GAP    = 12;   // Abstand zwischen zwei Legendeneinträgen
+    final float MARGIN_BOTTOM = 14;   // Platz für die Zeitachse
+    final int   TICKS         = 4;    // ungefähre Anzahl Hilfslinien
+    final float SMOOTHING     = 0.1;  // wie schnell der y-Bereich nachzieht (0..1)
+
     PVector size;
     int length = 240;
-    HashMap<String, Deque<PVector>> datas = new HashMap();
+    // LinkedHashMap: Reihenfolge der Legende = Reihenfolge des Hinzufügens.
+    LinkedHashMap<String, Deque<PVector>> datas = new LinkedHashMap();
+    HashMap<String, Integer> colors = new HashMap();
+    HashMap<String, Float> weights = new HashMap();
+
+    // Angezeigter y-Bereich {minY, maxY}. Wird jeden Frame nur ein Stück in Richtung
+    // des Zielbereichs bewegt, damit Achse und Beschriftung nicht springen.
+    float[] shown = null;
 
     Diagram(PVector size) {
         this.size = size;
-    }
-
-    void addData(String ident) {
-        this.datas.put(ident, new ArrayDeque());
-    }
-
-    void add(String ident, PVector data) {
-        if (this.datas.get(ident).size() >= this.length) {
-            this.datas.get(ident).removeFirst();
-        }
-        this.datas.get(ident).addLast(data);
-    }
-
-    public ArrayList<PVector> getLogs(String ident) {
-        return new ArrayList(this.datas.get(ident));
     }
 
     PVector dimensions() {
         return this.size;
     }
 
-    void drawData(Deque<PVector> data, Rectangle bounds) {
-        float minX = Float.POSITIVE_INFINITY;
-        float maxX = Float.NEGATIVE_INFINITY;
-        float minY = Float.POSITIVE_INFINITY;
-        float maxY = Float.NEGATIVE_INFINITY;
-        for (PVector entry : data) {
-            minX = min(entry.x, minX);
-            maxX = max(entry.x, maxX);
-            minY = min(entry.y, minY);
-            maxY = max(entry.y, maxY);
+    // Neue Linie mit fester Farbe und Strichstärke anlegen.
+    void addData(String ident, int c, float weight) {
+        this.datas.put(ident, new ArrayDeque());
+        this.colors.put(ident, c);
+        this.weights.put(ident, weight);
+    }
+
+    // Fallback für Linien, die ohne addData(...) direkt über add(...) entstehen.
+    void addData(String ident) {
+        addData(ident, newColor(this.datas.size()), 1.0);
+    }
+
+    // Farbton springt jeweils um den goldenen Winkel (~137.5°).
+    int newColor(int index) {
+        float hue = (index * 137.508) % 360.0;
+        pushStyle();
+        colorMode(HSB, 360, 100, 100);
+        int c = color(hue, 65, 75);
+        popStyle();
+        return c;
+    }
+
+    void add(String ident, PVector data) {
+        if (this.datas.get(ident) == null) this.addData(ident);
+        Deque<PVector> deque = this.datas.get(ident);
+        if (deque.size() >= this.length) deque.removeFirst();
+        deque.addLast(data);
+    }
+
+    public ArrayList<PVector> getLogs(String ident) {
+        return new ArrayList(this.datas.get(ident));
+    }
+
+    // Leert nur die Messwerte. Linien, Farben und Strichstärken bleiben erhalten.
+    void clear() {
+        for (Deque<PVector> data : this.datas.values()) data.clear();
+        this.shown = null;
+    }
+
+    // Gemeinsamer Wertebereich aller Linien: {minX, maxX, minY, maxY}.
+    float[] range() {
+        float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+        for (Deque<PVector> data : this.datas.values()) {
+            for (PVector entry : data) {
+                minX = min(entry.x, minX);
+                maxX = max(entry.x, maxX);
+                minY = min(entry.y, minY);
+                maxY = max(entry.y, maxY);
+            }
         }
 
-        // Mindestspanne in y: Sonst würde winziges numerisches Rauschen auf die volle
-        // Höhe gestreckt. Der Bereich wird dazu symmetrisch um die Mitte erweitert.
+        // Mindestspanne in y, sonst wird numerisches Rauschen auf volle Höhe gestreckt.
         float minSpan = max(1.0, 0.1 * max(abs(minY), abs(maxY)));
         if (maxY - minY < minSpan) {
             float mid = 0.5 * (minY + maxY);
             minY = mid - 0.5 * minSpan;
             maxY = mid + 0.5 * minSpan;
         }
+        return new float[] { minX, maxX, minY, maxY };
+    }
 
-        float dx = maxX - minX;
-        float dy = maxY - minY;
+    // "Runder" Abstand der Hilfslinien: 1, 2 oder 5 mal eine Zehnerpotenz.
+    float niceStep(float span, int ticks) {
+        float raw = span / ticks;
+        float mag = pow(10, floor(log(raw) / log(10)));
+        float n = raw / mag;
+        return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+    }
 
-        for (PVector entry : data) {
-            fill(color(255, 0, 0));
-            // dx == 0 (z.B. nur ein Punkt): Punkt links zeichnen statt durch 0 zu teilen.
-            float rx = dx > 0 ? (entry.x - minX) / dx : 0.0;
-            // Bildschirm-y zeigt nach unten, daher 1 - ... (hohe Energie oben).
-            float ry = 1.0 - (entry.y - minY) / dy;
-            PVector relative = new PVector(rx, ry);
-            PVector absolute = bounds.absolute(relative);
-            circle(absolute.x, absolute.y, 4);
+    // Datenpunkt -> Bildschirmposition. r = {minX, maxX, minY, maxY}
+    PVector toScreen(float x, float y, Rectangle plot, float[] r) {
+        float dx = r[1] - r[0];
+        float rx = dx > 0 ? (x - r[0]) / dx : 0.0;
+        float ry = 1.0 - (y - r[2]) / (r[3] - r[2]);  // Bildschirm-y zeigt nach unten
+        return plot.absolute(new PVector(rx, ry));
+    }
+
+    // Legende als Fließtext: Einträge nebeneinander, Umbruch wenn die Breite nicht reicht.
+    // Gibt die benötigte Höhe zurück.
+    float drawLegend(Rectangle bounds) {
+        if (this.datas.isEmpty()) return 0;
+        float x = 0, y = 0;
+        for (String ident : this.datas.keySet()) {
+            float w = 10 + textWidth(ident);
+            if (x > 0 && x + w > bounds.size.x) {
+                x = 0;
+                y += LEGEND_ROW;
+            }
+            float cx = bounds.position.x + x;
+            float cy = bounds.position.y + y + LEGEND_ROW / 2;
+
+            noStroke();
+            fill(this.colors.get(ident));
+            circle(cx + 3, cy, 6);
+
+            fill(0, 180);
+            textAlign(LEFT, CENTER);
+            text(ident, cx + 10, cy);
+
+            x += w + LEGEND_GAP;
         }
+        return y + LEGEND_ROW + 6;
+    }
+
+    // Waagerechte Hilfslinien mit Beschriftung. Gibt die Breite der Beschriftung zurück,
+    // damit die Zeichenfläche rechts daneben beginnen kann.
+    float labelWidth(float lo, float hi, float step, int decimals) {
+        float w = 0;
+        for (int k = ceil(lo / step); k * step <= hi; k++) {
+            w = max(w, textWidth(nf(k * step, 0, decimals)));
+        }
+        return w + textWidth(" J") + 6;
+    }
+
+    void drawGrid(Rectangle plot, float[] r, float step, int decimals) {
+        float left = plot.position.x;
+        float right = left + plot.size.x;
+        for (int k = ceil(r[2] / step); k * step <= r[3]; k++) {
+            float v = k * step;
+            float y = toScreen(r[0], v, plot, r).y;
+
+            stroke(0, k == 0 ? 70 : 22);  // Nulllinie etwas kräftiger
+            strokeWeight(0.5);
+            line(left, y, right, y);
+
+            noStroke();
+            fill(0, 140);
+            textAlign(RIGHT, CENTER);
+            text(nf(v, 0, decimals) + " J", left - 6, y);
+        }
+    }
+
+    // Zeitachse relativ zu jetzt: links "−4.0 s", rechts "jetzt".
+    void drawTimeAxis(Rectangle plot, float[] r) {
+        float left = plot.position.x;
+        float right = left + plot.size.x;
+        float bottom = plot.position.y + plot.size.y;
+
+        noStroke();
+        fill(0, 140);
+        textAlign(LEFT, TOP);
+        text("-" + nf(r[1] - r[0], 0, 1) + " s", left, bottom + 3);
+        textAlign(RIGHT, TOP);
+        text("jetzt", right, bottom + 3);
+    }
+
+    void drawData(Deque<PVector> data, Rectangle plot, float[] r) {
+        noFill();
+        beginShape();
+        for (PVector entry : data) {
+            PVector p = toScreen(entry.x, entry.y, plot, r);
+            vertex(p.x, p.y);
+        }
+        endShape();
     }
 
     void drawToScreen(Camera camera, Rectangle bounds) {
         push();
-        for (Deque<PVector> data : this.datas.values()) {
-            drawData(data, bounds);
-        }
-        pop();
-    }
+        textSize(TEXT_SIZE);
 
-    void clear() {
-        this.datas.clear();
+        float legendHeight = drawLegend(bounds);
+
+        float[] r = range();
+        if (Float.isInfinite(r[0])) {  // noch keine Daten
+            pop();
+            return;
+        }
+
+        // Ziel-y-Bereich auf ganze Vielfache von step runden, dann weich nachziehen.
+        float step = niceStep(r[3] - r[2], TICKS);
+        float lo = floor(r[2] / step) * step;
+        float hi = ceil(r[3] / step) * step;
+        if (this.shown == null) this.shown = new float[] { lo, hi };
+        this.shown[0] = lerp(this.shown[0], lo, SMOOTHING);
+        this.shown[1] = lerp(this.shown[1], hi, SMOOTHING);
+        float[] view = { r[0], r[1], this.shown[0], this.shown[1] };
+
+        // Hilfslinien nach dem angezeigten Bereich, nicht nach dem Ziel (sonst entstehen
+        // beim Nachziehen kurzzeitig sehr viele Linien).
+        float gridStep = niceStep(view[3] - view[2], TICKS);
+        int decimals = max(0, -floor(log(gridStep) / log(10)));
+        float marginLeft = labelWidth(view[2], view[3], gridStep, decimals);
+
+        Rectangle plot = new Rectangle(
+            new PVector(bounds.position.x + marginLeft, bounds.position.y + legendHeight),
+            new PVector(bounds.size.x - marginLeft, bounds.size.y - legendHeight - MARGIN_BOTTOM)
+        );
+
+        drawGrid(plot, view, gridStep, decimals);
+        drawTimeAxis(plot, view);
+
+        // Linien auf die Zeichenfläche begrenzen (der y-Bereich hinkt beim Nachziehen hinterher).
+        clip(plot.position.x, plot.position.y - 2, plot.size.x, plot.size.y + 4);
+        strokeJoin(ROUND);
+        strokeCap(ROUND);
+        for (String ident : this.datas.keySet()) {
+            stroke(this.colors.get(ident));
+            strokeWeight(this.weights.get(ident));
+            drawData(this.datas.get(ident), plot, view);
+        }
+        noClip();
+
+        pop();
     }
 }

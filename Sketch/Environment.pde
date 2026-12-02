@@ -9,6 +9,34 @@ class Environment {
     this.springs = new ArrayList();
   }
   
+  float potentialEnergy() {
+    float total = 0.0;
+    for (Body body : this.bodies) {
+      total += body.potentialEnergy(this.gravity);
+    }
+    return total;
+  }
+
+  float kineticEnergy() {
+    float total = 0.0;
+    for (Body body : this.bodies) {
+      total += body.kineticEnergy();
+    }
+    return total;
+  }
+
+  float elasticEnergy() {
+    float total = 0.0;
+    for (Spring spring : this.springs) {
+      total += spring.elasticEnergy();
+    }
+    return total;
+  }
+
+  float totalEnergy() {
+    return potentialEnergy() + elasticEnergy() + kineticEnergy();
+  }
+
   Environment() {
     this(9.81);
   }

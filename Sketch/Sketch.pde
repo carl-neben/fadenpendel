@@ -45,7 +45,7 @@ ScreenSpaceElement editor = new Panel(new Rows(
   new Columns(btnEditor, new Label("\\text{Editor}"))
 ));
 
-Diagram energy = new Diagram(new PVector(200, 150));
+Diagram energy = new Diagram(new PVector(260, 140));
 ScreenSpaceElement energyPanel = new Panel(energy);
 
 ScreenSpaceElement menu = new Rows(controls, constants);
@@ -82,8 +82,6 @@ void setup() {
     env.gravity = value;
   };
 
-  energy.addData("total");
-
   size(1280, 800);
   pixelDensity(2);
   
@@ -102,6 +100,13 @@ void setup() {
   overlay.add(menu, TOP_LEFT, new PVector(50, 50));
   overlay.add(editor, TOP_RIGHT, new PVector(-50, 50));
   overlay.add(energyPanel, BOTTOM_RIGHT, new PVector(-50, -50));
+
+  // Linien des Energiediagramms: Farben wie die zugehörigen Pfeile,
+  // Gesamtenergie dunkel und dicker (die eigentliche Aussage), zuletzt = obenauf.
+  energy.addData("kinetic",   color(THEME_VELOCITY, 200),      1.0);
+  energy.addData("potential", color(THEME_FORCE_GRAVITY, 200), 1.0);
+  energy.addData("elastic",   color(THEME_FORCE_SPRING, 200),  1.0);
+  energy.addData("total",     color(30),                       2.0);
 
   // Um dt (Δd; delta time), also die Zeitdifferenz der letzten Frames
   // zu berrechnen (wodurch die Simulation konstant und unabhängig von 
@@ -134,12 +139,10 @@ void draw() {
     accumulator -= STEP;
   }
 
-  float totalEnergy = 0.0;
-  for (Body b : env.bodies) {
-    totalEnergy += b.ekin + b.epot + b.espann;
-  }
-  
-  if (didStep) energy.add("total", new PVector(simTime, totalEnergy));
+  if (didStep) energy.add("total", new PVector(simTime, env.totalEnergy()));
+  if (didStep) energy.add("kinetic", new PVector(simTime, env.kineticEnergy()));
+  if (didStep) energy.add("potential", new PVector(simTime, env.potentialEnergy()));
+  if (didStep) energy.add("elastic", new PVector(simTime, env.elasticEnergy()));
 
   background(THEME_BACKGROUND);
 

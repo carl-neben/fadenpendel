@@ -33,6 +33,11 @@ class Spring implements Selectable {
         
         this.damping = damping;
     }
+    
+    float elasticEnergy() {
+        if (this.stiffness >= THREAD_STIFFNESS) return 0;
+        return 0.5 * this.stiffness * this.extension();
+    }
 
     // Kopie, die zwischen den Körpern `a` und `b` (aus dem kopierten
     // Environment) hängt. Steifigkeit, Dämpfung und Ruhelänge werden
