@@ -145,6 +145,9 @@ void tick(float dt) {
     
     // Energien mit aktuellen Positions und Geschwindigkeits Werten Berechnen
     updateEnergies();
+
+    //Schwingungsdaten Berechnen
+    Schwingungsdaten();
 }
 
 // Kinetische, potenzielle und Spannenergie aller beweglichen Körper.
@@ -180,4 +183,40 @@ void updateEnergies() {
             spring.b.espann += 0.5 * e;
         }
     }
+}
+
+void Schwingungsdaten() {
+    for (Body body : env.getBodies()) {    
+        if (body.fixed) continue;
+
+        // Prüft, ob die Geschwindigkeit die Richtung umgekehrt hat (Skalarprodukt < 0)
+        // Trifft garantiert genau 1x pro Umkehrpunkt zu, egal wie groß dt ist!
+        if (body.prevVelocity.magSq() > 0 && PVector.dot(body.prevVelocity, body.velocity) < 0) {
+            
+            if (body.Wendepunkt1 != null) {
+                float wendepunkt2 = simTime;
+                body.SimT = 2.0 * (wendepunkt2 - body.Wendepunkt1);
+                println("SimT: " + body.SimT + " s");
+                
+                // Aktuellen Umkehrpunkt direkt als Startpunkt für die nächste Halbschwingung nutzen
+                body.Wendepunkt1 = wendepunkt2;
+            } else {
+                body.Wendepunkt1 = simTime;
+            }
+        }
+    }
+}
+
+
+// Frischt den Contact des Paares (a, b) auf oder legt einen neuen an.
+// So entsteht pro Berührung nur ein Punkt statt einem pro Tick.
+void registerContact(Body a, Body b, PVector position) {
+    for (UIElement e : contactOverlay.elements) {
+        Contact c = (Contact) e;
+        if (c.involves(a, b)) {
+            c.refresh(position);
+            return;
+        }
+    }
+    contactOverlay.elements.add(new Contact(a, b, position));
 }
