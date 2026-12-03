@@ -25,17 +25,19 @@ ScreenSpaceElement inspectorEnergyPanel = new Panel(inspectorEnergy);
 Toggle btnForce = new Toggle();
 Toggle btnVelocity = new Toggle();
 Toggle btnAcceleration = new Toggle();
+Toggle btnEnergy = new Toggle(true);
 
 Toggle btnEditor = new Toggle();
 
-Toggle btnDrag = new Toggle(true);
+Toggle btnDrag = new Toggle();
 Toggle btnGravity = new Toggle(true);
 NumberField inpGravity = new NumberField(9.81);
 
 ScreenSpaceElement controls = new Panel(new Rows(
   new Columns(btnForce, new Label("\\text{Force}")),
   new Columns(btnVelocity, new Label("\\text{Velocity}")),
-  new Columns(btnAcceleration, new Label("\\text{Acceleration}"))
+  new Columns(btnAcceleration, new Label("\\text{Acceleration}")),
+  new Columns(btnEnergy, new Label("\\text{Energy}"))
 ));
 
 ScreenSpaceElement constants = new Panel(new Rows(
@@ -101,7 +103,12 @@ void setup() {
 
   overlay.add(menu, TOP_LEFT, new PVector(50, 50));
   overlay.add(editor, TOP_RIGHT, new PVector(-50, 50));
-  overlay.add(energyPanel, BOTTOM_RIGHT, new PVector(-50, -50));
+  ScreenSpaceOverlay.Entry  energyEntry = overlay.add(energyPanel, BOTTOM_RIGHT, new PVector(-50, -50));
+
+  btnEnergy.onChange = on -> {
+    if (on) overlay.entries.add(energyEntry);
+    else overlay.remove(energyPanel);
+  };
 
   // Linien des Energiediagramms: Farben wie die zugehörigen Pfeile,
   // Gesamtenergie dunkel und dicker (die eigentliche Aussage), zuletzt = obenauf.

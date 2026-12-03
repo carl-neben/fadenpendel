@@ -207,16 +207,3 @@ void Schwingungsdaten() {
     }
 }
 
-
-// Frischt den Contact des Paares (a, b) auf oder legt einen neuen an.
-// So entsteht pro Berührung nur ein Punkt statt einem pro Tick.
-void registerContact(Body a, Body b, PVector position) {
-    for (UIElement e : contactOverlay.elements) {
-        Contact c = (Contact) e;
-        if (c.involves(a, b)) {
-            c.refresh(position);
-            return;
-        }
-    }
-    contactOverlay.elements.add(new Contact(a, b, position));
-}
