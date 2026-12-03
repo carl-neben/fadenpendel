@@ -36,7 +36,7 @@ class Spring implements Selectable, Inspectable {
     
     float elasticEnergy() {
         if (this.stiffness >= THREAD_STIFFNESS) return 0;
-        return 0.5 * this.stiffness * this.extension();
+        return 0.5 * this.stiffness * sq(this.extension());
     }
 
     // Kopie, die zwischen den Körpern `a` und `b` (aus dem kopierten

@@ -131,3 +131,26 @@ void tick(float dt) {
         body.position = body.position.add(dp);
     }
 }
+
+void Schwingungsdaten() {
+    for (Body body : env.getBodies()) {    
+        if (body.fixed) continue;
+
+        // Prüft, ob die Geschwindigkeit die Richtung umgekehrt hat (Skalarprodukt < 0)
+        // Trifft garantiert genau 1x pro Umkehrpunkt zu, egal wie groß dt ist!
+        if (body.prevVelocity.magSq() > 0 && PVector.dot(body.prevVelocity, body.velocity) < 0) {
+            
+            if (body.Wendepunkt1 != null) {
+                float wendepunkt2 = simTime;
+                body.SimT = 2.0 * (wendepunkt2 - body.Wendepunkt1);
+                println("SimT: " + body.SimT + " s");
+                
+                // Aktuellen Umkehrpunkt direkt als Startpunkt für die nächste Halbschwingung nutzen
+                body.Wendepunkt1 = wendepunkt2;
+            } else {
+                body.Wendepunkt1 = simTime;
+            }
+        }
+    }
+}
+

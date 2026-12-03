@@ -63,6 +63,7 @@ NumberField positiveField(float value, Consumer<Float> onValue) {
 class BodyInspector extends Inspector {
     Body body;
     Diagram energy = new Diagram(new PVector(150, 100));
+    Diagram velocity = new Diagram(new PVector(150, 100));
 
     BodyInspector(Body body) {
         this.body = body;
@@ -70,13 +71,17 @@ class BodyInspector extends Inspector {
         energy.addData("kinetic", "E_\\text{kin}", color(THEME_VELOCITY, 150), 1.2);
         energy.addData("potential", "E_\\text{pot}", color(THEME_FORCE_GRAVITY, 150), 1.2);
 
+        velocity.addData("vx", "vx", color(THEME_VELOCITY, 150), 1.2);
+        velocity.addData("vy", "vy", color(THEME_FORCE_DRAG, 150), 1.2);
+        velocity.addData("total", "v", color(THEME_ACCELERATION, 150), 1.2);
+        
         Rows fields = new Rows(
             row("m=", positiveField(body.mass, v -> { body.mass = v; }), "\\mathrm{kg}")
         );
 
         body.addInspectorRows(fields);
 
-        element = new Columns(new Panel(fields), new Panel(energy));
+        element = new Columns(new Panel(fields),new Rows(new Panel(energy), new Panel(velocity)));
     }
 
     PVector anchor() {
@@ -86,6 +91,10 @@ class BodyInspector extends Inspector {
     void step(float t, Environment environment) {
         energy.add("kinetic", new PVector(t, body.kineticEnergy()));
         energy.add("potential", new PVector(t, body.potentialEnergy(environment.gravity)));
+        velocity.add("vx", new PVector(t, body.velocity.x));
+        velocity.add("vy", new PVector(t, body.velocity.y));
+        velocity.add("total", new PVector (t, body.velocity.mag()));
+        
     }
 }
 

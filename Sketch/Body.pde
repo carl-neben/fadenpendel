@@ -3,6 +3,7 @@ abstract class Body implements Selectable, Inspectable {
   float mass;
   PVector position;
   PVector velocity;
+  PVector prevVelocity = new PVector (0,0);
   ArrayList<Force> forces;
   ArrayList<Force> lastForces;
   public boolean fixed;
