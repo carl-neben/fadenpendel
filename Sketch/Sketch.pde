@@ -362,7 +362,7 @@ void keyPressed() {
   if (key == 'r') loadEnvironment(initial.copy());
 
   // Szenario wechseln (siehe Sketch/Scenarios.pde)
-  if (key >= '1' && key <= '9') {
+  if (key >= '0' && key <= '9') {
     Environment scenario = createScenario(key - '0');
     if (scenario != null) {
       loadEnvironment(scenario);

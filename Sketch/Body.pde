@@ -105,6 +105,11 @@ class Circle extends Body {
   }
 
   Contact contact(Body other) {
+    if (other instanceof HalfPlane) {
+      Contact c = ((HalfPlane) other).contact(this);
+      if (c == null) return null;
+      return new Contact(PVector.mult(c.normal, -1), c.depth, c.point);   // Normale zeigt von a nach b
+    }
     if (!(other instanceof Circle)) return null;   // other shape pairs: later
     Circle c = (Circle) other;
     PVector delta = PVector.sub(c.position, position);
@@ -152,5 +157,112 @@ class Circle extends Body {
 
   void addInspectorRows(Rows rows) {
     rows.elements.add(row("r=", positiveField(radius, v -> { radius = v; }), "\\mathrm{m}"));
+  }
+}
+
+// Unbegrenzte Halbebene (z. B. Boden/Wand). `normal` zeigt aus dem Festkörper
+// in den freien Raum; `position` ist ein beliebiger Punkt auf der Randgeraden,
+// damit Verschieben/Ziehen wie bei allen anderen Körpern funktioniert.
+class HalfPlane extends Body {
+  static final float EXTENT = 1e4;   // "unendlich" für aabb()
+  PVector normal;
+
+  HalfPlane(String identifier, PVector point, PVector normal) {
+    super(identifier, 0.0, true);
+    this.normal = normal.copy().normalize();
+    this.position = point.copy();
+  }
+
+  HalfPlane(String identifier, float distance, PVector normal) {
+    this(identifier, PVector.mult(normal.copy().normalize(), distance), normal);
+  }
+
+  HalfPlane copy() {
+    HalfPlane plane = new HalfPlane(this.identifier, this.position, this.normal);
+    plane.velocity = this.velocity.copy();
+    plane.forces = new ArrayList(this.forces);
+    plane.lastForces = new ArrayList(this.lastForces);
+    return plane;
+  }
+
+  // Abstand der Randgeraden vom Ursprung (entlang der Normalen)
+  float distance() {
+    return PVector.dot(this.normal, this.position);
+  }
+
+  // Richtungsvektor entlang der Randgeraden
+  PVector tangent() {
+    return new PVector(-normal.y, normal.x);
+  }
+
+  // > 0: im freien Raum, < 0: im Festkörper
+  float signedDistance(PVector point) {
+    return PVector.dot(this.normal, point) - this.distance();
+  }
+
+  boolean contains(PVector absolute, float margin) {
+    return this.signedDistance(absolute) <= margin;
+  }
+
+  Contact contact(Body other) {
+    if (!(other instanceof Circle)) return null;   // other shape pairs: later
+    Circle c = (Circle) other;
+    float depth = c.radius - this.signedDistance(c.position);
+    if (depth < 0) return null;
+    // Kontaktpunkt: Mitte des überlappenden Bereichs
+    PVector point = PVector.sub(c.position, PVector.mult(normal, c.radius - depth / 2));
+    return new Contact(normal.copy(), depth, point);
+  }
+
+  float dragArea() { return 0.0; }   // immer fixiert
+
+  Rectangle aabb() {
+    return new Rectangle(
+      new PVector(position.x - EXTENT, position.y - EXTENT),
+      new PVector(2 * EXTENT, 2 * EXTENT)
+    );
+  }
+
+  // Sichtbares Stück der Randgeraden, als Parameter entlang tangent() ab position:
+  // [0] = Mitte, [1] = halbe Länge (halbe Bildschirmdiagonale)
+  float[] visibleSpan(Camera camera) {
+    PVector view = camera.screenToWorld(new PVector(width / 2, height / 2));
+    float half = camera.screenToWorld(dist(0, 0, width, height) / 2);
+    return new float[] { PVector.dot(PVector.sub(view, position), tangent()), half };
+  }
+
+  void draw(Camera camera) {
+    float[] span = visibleSpan(camera);
+    PVector t = tangent();
+    float offset = span[0], half = span[1];
+
+    camera.strokeWeight(1.5);
+    PVector a = PVector.add(position, PVector.mult(t, offset - half));
+    PVector b = PVector.add(position, PVector.mult(t, offset + half));
+    line(a.x, a.y, b.x, b.y);
+
+    // Schraffur auf der Festkörperseite, an der Geraden verankert,
+    // damit sie beim Verschieben der Kamera nicht "mitwandert"
+    float gap = max(0.1, camera.screenToWorld(8));
+    PVector hatch = PVector.mult(PVector.sub(t, normal), gap);
+    camera.strokeWeight(0.75);
+    int first = floor((offset - half) / gap);
+    int last = ceil((offset + half) / gap);
+    for (int i = first; i <= last; i++) {
+      PVector q = PVector.add(position, PVector.mult(t, i * gap));
+      line(q.x, q.y, q.x + hatch.x, q.y + hatch.y);
+    }
+  }
+
+  // aabb() ist unbegrenzt, daher statt Rechteck die Gerade hervorheben
+  void drawBounding(Camera camera, float gap) {
+    float[] span = visibleSpan(camera);
+    PVector t = tangent();
+    PVector a = PVector.add(position, PVector.mult(t, span[0] - span[1]));
+    PVector b = PVector.add(position, PVector.mult(t, span[0] + span[1]));
+
+    stroke(color(THEME_SELECTION));
+    camera.strokeWeight(4);
+    line(a.x, a.y, b.x, b.y);
   }
 }

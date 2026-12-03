@@ -38,6 +38,13 @@ class Scenario extends Environment {
     );
   }
 
+  // Feste Halbebene durch `point`; `normal` zeigt in den freien Raum
+  Body plane(String name, PVector point, PVector normal) {
+    Body p = new HalfPlane(name, point, normal);
+    addBody(p);
+    return p;
+  }
+
   Spring thread(Body a, Body b) {
     Spring s = new Spring(THREAD_STIFFNESS, a, b);
     addSpring(s);
@@ -228,7 +235,20 @@ class Trampolin extends Scenario {
   }
 }
 
-// Erzeugt das Szenario mit der Nummer `index` (Taste 1–8).
+// 10) Boden und schräge Wand: eine Kugel fällt auf den Boden, eine zweite
+//     springt die Schräge hinunter.
+//     Stoßzahl e = 1, die Kugeln springen also ungedämpft weiter.
+class Ground extends Scenario {
+  Ground() {
+    plane("floor", new PVector(0, -4), new PVector(0, 1));
+    plane("slope", new PVector(-8, -4), new PVector(1, 1));   // 45°, links ansteigend
+
+    mass("m_1", 1.0, 0.3, new PVector(0, 2));
+    mass("m_2", 1.0, 0.3, new PVector(-7, 2));
+  }
+}
+
+// Erzeugt das Szenario mit der Nummer `index` (Tasten 0–9).
 Environment createScenario(int index) {
   switch (index) {
     case 1: return new NewtonPendulum();
@@ -240,6 +260,7 @@ Environment createScenario(int index) {
     case 7: return new Chain();
     case 8: return new UnequalCollision();
     case 9: return new TripleSpring();
+    case 0: return new Ground();
     default: return null;
   }
 }
