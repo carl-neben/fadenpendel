@@ -144,6 +144,20 @@ class UnequalCollision extends Scenario {
   }
 }
 
+class TripleSpring extends Scenario {
+  TripleSpring() {
+    float r = 0.25;
+
+    Body a = anchor(0, 3);
+    Body b1 = mass("m_1", 1.0, r, hanging(a, 4, 0));
+    Body b2 = mass("m_2", 1.0, r, hanging(b1, 4, 0));
+    Body b3 = mass("m_3", 1.0, r, hanging(b2, 4, 0));
+    spring(25, a, b1);
+    spring(25, b1, b2);
+    spring(25, b2, b3);
+  }
+}
+
 // 9) Trampolin: waagerechte, vorgespannte Perlenkette zwischen zwei Ankern,
 //    auf die ein Ball fällt.
 //
@@ -195,7 +209,7 @@ Environment createScenario(int index) {
     case 6: return new SpringOscillator();
     case 7: return new Chain();
     case 8: return new UnequalCollision();
-    case 9: return new Trampolin();
+    case 9: return new TripleSpring();
     default: return null;
   }
 }

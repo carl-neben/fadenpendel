@@ -1,6 +1,6 @@
 final float THREAD_STIFFNESS = 1e5;
 
-class Spring implements UIOffsetLabel, Selectable {
+class Spring implements Selectable {
     public static final int PEAKS_PER_DISTANCE = 2;
 
     float stiffness;
@@ -9,32 +9,34 @@ class Spring implements UIOffsetLabel, Selectable {
 
     Body a, b;
 
-    TeXIcon label(Camera camera) {
-        return latexIcon("l = " + round(length() * 10) / 10.0 + "\\,\\mathrm m", LABEL_SIZE);
+    Spring(float stiffness, Body a, Body b) {
+        this.a = a;
+        this.b = b;
+
+        this.setStiffness(stiffness);
+        this.length = length();
     }
 
-    // Das Label sitzt, wie bei den Pfeilen, mittig neben der Strecke a -> b.
-    PVector origin() { return a.position; }
-    PVector vector() { return PVector.sub(b.position, a.position); }
+    public void setStiffness(float k) {
+        this.stiffness = k;
 
-    Spring(float stiffness, Body a, Body b) {
         float zeta;
         if (stiffness >= THREAD_STIFFNESS) zeta = 1.0;
         else zeta = 0.0;
 
-        // c = 2*\zeta \sqrt{k*\mu}
         float mu;
         if (a.fixed) mu = b.mass;
         else if (b.fixed) mu = a.mass;
         else mu = (a.mass * b.mass) / (a.mass + b.mass);
 
         float damping = 2 * zeta * sqrt(stiffness * mu);
-        this.stiffness = stiffness;
+        
         this.damping = damping;
-        this.a = a;
-        this.b = b;
-
-        this.length = length();
+    }
+    
+    float elasticEnergy() {
+        if (this.stiffness >= THREAD_STIFFNESS) return 0;
+        return 0.5 * this.stiffness * this.extension();
     }
 
     // Kopie, die zwischen den Körpern `a` und `b` (aus dem kopierten
@@ -48,9 +50,7 @@ class Spring implements UIOffsetLabel, Selectable {
         return copy;
     }
 
-    /// Return a -> b as [0]
-    ///    and b -> a as [1]
-    Force[] forces(String[] labels) {
+    Force[] forces(String label) {
         PVector a = this.a.position();
         PVector b = this.b.position();
 
@@ -67,12 +67,10 @@ class Spring implements UIOffsetLabel, Selectable {
 
         PVector force = PVector.mult(normal, f);
 
-        String mag = "" + round(force.mag() * 10) / 10.0;
-
         // [0]: Kraft auf b, [1]: Kraft auf a;
         return new Force[] {
-            new Force(b, force, labels[0].replaceAll("%v", mag), color(0, 255, 0)),
-            new Force(a, PVector.mult(force, -1), labels[1].replaceAll("%v", mag), color(0, 255, 0))
+            new Force(b, force, label, THEME_FORCE_SPRING),
+            new Force(a, PVector.mult(force, -1), label, THEME_FORCE_SPRING)
         };
     }
 
@@ -157,5 +155,13 @@ class Spring implements UIOffsetLabel, Selectable {
         rect(0, 0, length(), width + 2 * gap);
         rectMode(CORNER);
         popMatrix();
+    }
+
+    PVector attach() {
+        return this.midpoint();
+    }
+
+    float extension() {
+        return length() - length;
     }
 }

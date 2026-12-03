@@ -5,10 +5,7 @@ void tick(float dt) {
     simTime += dt;
 
     for (Spring spring : env.getSprings()) {
-        Force[] forces = spring.forces(new String[]{
-        "|F_D|=%v\\,\\mathrm{N}",
-        "|F_D|=%v\\,\\mathrm{N}"
-        });
+        Force[] forces = spring.forces("F_D");
 
         spring.b.applyForce(forces[0]);
         spring.a.applyForce(forces[1]);
@@ -17,10 +14,6 @@ void tick(float dt) {
     }
 
     // !!! ERSTE IMPLEMENTIERUNG VON KOLLISION ÜBER IMPULSE
-
-    // Kontakte bleiben nach der letzten Berührung noch CONTACT_LIFETIME
-    // Sekunden (Simulationszeit) sichtbar.
-    contactOverlay.elements.removeIf(e -> simTime - ((Contact) e).since > CONTACT_LIFETIME);
 
     ArrayList<Body> bodies = env.getBodies();
     for (int i = 0; i < bodies.size(); i++) {
@@ -46,7 +39,6 @@ void tick(float dt) {
 
             // Mitte der Überlappung (stimmt auch bei ungleichen Radien)
             PVector contactPoint = PVector.add(b1.position, PVector.mult(normal, b1.radius - error / 2));
-            registerContact(b1, b2, contactPoint);
 
             float vRel = PVector.dot(PVector.sub(b2.velocity, b1.velocity), normal);
             if (vRel > 0) { // Körper entfernen sich bereits voneinander; Nichts tun
@@ -74,22 +66,43 @@ void tick(float dt) {
         }
 
         // Kräfte
-        body.forces.add(new Force(
-        body.position,
-        new PVector(0.0, -env.gravity * body.mass),
-        "|F_g|=" + round((env.gravity * body.mass) * 10)/10.0 + "\\,\\mathrm{N}",
-        color(255, 0, 0)
-        )); // Gewichtskraft
+        if (btnGravity.state) {
+            body.forces.add(new Force(
+                body.position,
+                new PVector(0.0, -env.gravity * body.mass),
+                "F_g",
+                THEME_FORCE_GRAVITY
+            )); // Gewichtskraft
+        }
 
-        if (btnAirResistance.state) {
+        if (body == grabbed) {
+            // "Handkraft": gedämpfte Feder vom Körper zur Maus.
+            // k und c hängen von der Masse ab, damit jeder Körper gleich schnell folgt.
+            float omega = TWO_PI * HAND_FREQUENCY;
+            float k = body.mass * omega * omega;               // k = m · ω²
+            float c = 2 * HAND_DAMPING * body.mass * omega;    // c = 2 · ζ · m · ω
+
+            // Zug zur Maus: k · (x_Maus − x)
+            PVector hand = PVector.sub(mouseWorld, body.position).mult(k);
+
+            // Dämpfung der Relativgeschwindigkeit: c · (v_Maus − v)
+            hand.add(PVector.sub(mouseVelocity, body.velocity).mult(c));
+
+            // Begrenzen, damit Fäden bei weit entfernter Maus nicht überdehnt werden
+            hand.limit(HAND_MAX_ACCELERATION * body.mass);
+
+            body.forces.add(new Force(body.position, hand, "F_H", THEME_FORCE_HAND));
+        }
+
+        if (btnDrag.state) {
             float velocity = body.velocity.mag();
             float dragFactor = -0.5 * 1.204 * 0.4 * PI * body.radius * body.radius * velocity; // nur 1x velocity, weil body.velocity später multipliziert wird
             PVector drag = PVector.mult(body.velocity, dragFactor);
             body.forces.add(new Force(
                 body.position,
                 drag,
-                "|F_L|=" + round(drag.mag()*10)/10.0 + "\\,\\mathrm{N}",
-            color(0, 0, 255)
+                "F_L",
+            THEME_FORCE_DRAG
             )); // Luftwiderstand
 
 
@@ -153,7 +166,7 @@ void updateEnergies() {
         if (body.fixed) continue;
 
         body.ekin = 0.5 * body.mass * body.velocity.magSq();
-        body.epot = body.mass * env.gravity * (body.position.y - body.ymax);
+        body.epot = body.mass * env.gravity * (body.position.y);
     }
 
     for (Spring spring : env.getSprings()) {
