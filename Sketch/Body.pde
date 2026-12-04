@@ -4,6 +4,8 @@ abstract class Body implements Selectable, Inspectable {
   PVector position;
   PVector velocity;
   PVector prevVelocity = new PVector (0,0);
+  Float Wendepunkt1;
+  float SimT;
   ArrayList<Force> forces;
   ArrayList<Force> lastForces;
   public boolean fixed;
