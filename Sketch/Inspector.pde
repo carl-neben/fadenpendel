@@ -1,0 +1,132 @@
+abstract class Inspector {
+    ScreenSpaceElement element;
+    
+    abstract PVector anchor();
+    void step(float t, Environment environment) {}   // wird 1x pro Simulations-Schritt aufgerufen
+}
+
+interface Inspectable {
+    Inspector createInspector();
+}
+
+class InspectorHost {
+    final PVector OFFSET = new PVector(20, 0);
+
+    ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
+    Inspector current = null;
+    ScreenSpaceOverlay.Entry entry = null;
+
+    void open(Inspectable target) {
+        close();
+        if (target == null) return;
+        current = target.createInspector();
+        entry = overlay.add(current.element, TOP_LEFT, CENTRE_LEFT, new PVector(0, 0));
+    }
+
+    void close() {
+        if (current == null) return;
+        overlay.remove(current.element);
+        current = null;
+        entry = null;
+    }
+
+    boolean isOpen() {
+        return current != null;
+    }
+
+    void step(float t, Environment environment) {
+        if (current == null) return;
+        current.step(t, environment);
+    }
+
+    void draw(Camera camera) {
+        if (current == null) return;
+        entry.offset = PVector.add(camera.worldToScreen(current.anchor()), OFFSET);
+        overlay.drawToScreen(camera);
+    }
+
+    boolean handleMouse(PVector screen) { 
+        return overlay.handleMouse(screen);
+    }
+}
+
+Columns row(String symbol, ScreenSpaceElement value, String unit) {
+  return new Columns(new Label(symbol), value, new Label(unit));
+}
+
+NumberField positiveField(float value, Consumer<Float> onValue) {
+  NumberField field = new NumberField(value, v -> v > 0);
+  field.onValue = onValue;
+  return field;
+}
+
+class BodyInspector extends Inspector {
+    Body body;
+    Diagram energy = new Diagram(new PVector(150, 100));
+    Diagram velocity = new Diagram(new PVector(150, 100));
+
+    BodyInspector(Body body) {
+        this.body = body;
+
+        energy.addData("kinetic", "E_\\text{kin}", color(THEME_VELOCITY, 150), 1.2);
+        energy.addData("potential", "E_\\text{pot}", color(THEME_FORCE_GRAVITY, 150), 1.2);
+
+        velocity.addData("vx", "vx", color(THEME_VELOCITY, 150), 1.2);
+        velocity.addData("vy", "vy", color(THEME_FORCE_DRAG, 150), 1.2);
+        velocity.addData("total", "v", color(THEME_ACCELERATION, 150), 1.2);
+        
+        Rows fields = new Rows(
+            row("m=", positiveField(body.mass, v -> { body.mass = v; }), "\\mathrm{kg}")
+        );
+
+        body.addInspectorRows(fields);
+
+        element = new Columns(new Panel(fields),new Rows(new Panel(energy), new Panel(velocity)));
+    }
+
+    PVector anchor() {
+        return this.body.attach();
+    }
+
+    void step(float t, Environment environment) {
+        energy.add("kinetic", new PVector(t, body.kineticEnergy()));
+        energy.add("potential", new PVector(t, body.potentialEnergy(environment.gravity)));
+        velocity.add("vx", new PVector(t, body.velocity.x));
+        velocity.add("vy", new PVector(t, body.velocity.y));
+        velocity.add("total", new PVector (t, body.velocity.mag()));
+        
+    }
+}
+
+class SpringInspector extends Inspector {
+    Spring spring;
+    Diagram energy = null;
+
+    SpringInspector(Spring spring) {
+        this.spring = spring;
+
+
+        Columns length = row("l_0=", positiveField(spring.length, v -> { spring.length = v; }), "\\mathrm{m}");
+        if (spring.stiffness >= THREAD_STIFFNESS) {
+            element = new Panel(new Rows(length));
+            return;
+        };
+
+        energy = new Diagram(new PVector(150, 100));
+        energy.addData("elastic", "E_\\text{spann}", color(THEME_FORCE_SPRING, 150), 1.2);
+
+        element = new Columns(new Panel(new Rows(
+            row("k=", positiveField(spring.stiffness, v -> { spring.stiffness = v; }), "\\mathrm{N}/\\mathrm{m}"),
+            row("\\Delta l=", new Label(() -> "" + round(spring.extension() * 10) / 10.0), "\\mathrm{m}")
+        )), new Panel(energy));
+    }
+
+    PVector anchor() {
+        return spring.attach();
+    }
+
+    void step(float t, Environment environment) {
+        if (energy == null) return;
+        energy.add("elastic", new PVector(t, spring.elasticEnergy()));
+    }
+}

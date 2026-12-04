@@ -31,16 +31,11 @@ void tick(float dt) {
             PVector delta = PVector.sub(b2.position, b1.position);
             float distance = delta.mag();
 
-            if (distance > (b1.radius + b2.radius)) continue;
+            Contact c = b1.contact(b2);
+            if (c == null) continue;
 
-            float error = (b1.radius + b2.radius) - distance;
-            PVector normal = delta.copy();
-            normal.normalize();
-
-            // Mitte der Überlappung (stimmt auch bei ungleichen Radien)
-            PVector contactPoint = PVector.add(b1.position, PVector.mult(normal, b1.radius - error / 2));
-
-            float vRel = PVector.dot(PVector.sub(b2.velocity, b1.velocity), normal);
+            float vRel = PVector.dot(PVector.sub(b2.velocity, b1.velocity), c.normal);
+            if (vRel > 0) continue;
             if (vRel > 0) { // Körper entfernen sich bereits voneinander; Nichts tun
                 continue;
             }
@@ -48,14 +43,14 @@ void tick(float dt) {
             float e = 1.0;
             float j = -(1 + e) * vRel / (invMass1 + invMass2);
             
-            b1.velocity = PVector.sub(b1.velocity, PVector.mult(normal, j * invMass1));
-            b2.velocity = PVector.add(b2.velocity, PVector.mult(normal, j * invMass2));
+            b1.velocity = PVector.sub(b1.velocity, PVector.mult(c.normal, j * invMass1));
+            b2.velocity = PVector.add(b2.velocity, PVector.mult(c.normal, j * invMass2));
 
             float w1 = invMass1 / (invMass1 + invMass2);
             float w2 = invMass2 / (invMass1 + invMass2);
 
-            b1.position = PVector.sub(b1.position, PVector.mult(normal, error * w1));
-            b2.position = PVector.add(b2.position, PVector.mult(normal, error * w2));
+            b1.position = PVector.sub(b1.position, PVector.mult(c.normal, c.depth * w1));
+            b2.position = PVector.add(b2.position, PVector.mult(c.normal, c.depth * w2));
         }
     }
 
@@ -96,7 +91,7 @@ void tick(float dt) {
 
         if (btnDrag.state) {
             float velocity = body.velocity.mag();
-            float dragFactor = -0.5 * 1.204 * 0.4 * PI * body.radius * body.radius * velocity; // nur 1x velocity, weil body.velocity später multipliziert wird
+            float dragFactor = -0.5 * 1.204 * body.dragArea() * velocity;
             PVector drag = PVector.mult(body.velocity, dragFactor);
             body.forces.add(new Force(
                 body.position,
@@ -121,9 +116,6 @@ void tick(float dt) {
         
         body.clearForces();
 
-        //Höchster bisher erreichter Punkt als Bezugspunkt für Epot
-        body.ymax = max(body.ymax , body.position.y);
-
         // Beschleunigung
         PVector a = res.div(body.mass);
 
@@ -137,51 +129,6 @@ void tick(float dt) {
 
         // Position aktualisieren
         body.position = body.position.add(dp);
-
-                // neue Position kann selbst der höchste Punkt sein
-        body.ymax = max(body.ymax, body.position.y);
-    }
-
-    
-    // Energien mit aktuellen Positions und Geschwindigkeits Werten Berechnen
-    updateEnergies();
-
-    //Schwingungsdaten Berechnen
-    Schwingungsdaten();
-}
-
-// Kinetische, potenzielle und Spannenergie aller beweglichen Körper.
-//
-//   Ekin   = 1/2 * m * v^2
-//   Epot   = m * g * (y - ymax)       ymax = höchster erreichter Punkt  ->  Epot <= 0
-//   Espann = 1/2 * D * (l - l0)^2     je Feder, auf ihre Enden verteilt
-//
-// Ohne Luftwiderstand gilt: Ekin + Epot + Espann = konstant.
-
-void updateEnergies() {
-    for (Body body : env.getBodies()) {
-        body.ekin = 0.0;
-        body.epot = 0.0;
-        body.espann = 0.0;
-        if (body.fixed) continue;
-
-        body.ekin = 0.5 * body.mass * body.velocity.magSq();
-        body.epot = body.mass * env.gravity * (body.position.y);
-    }
-
-    for (Spring spring : env.getSprings()) {
-        float deltaL = spring.length() - spring.length;   // aktuelle Länge - Ruhelänge
-        float e = 0.5 * spring.stiffness * sq(deltaL);
-
-        // Feder an festem Anker: Energie gehört komplett dem beweglichen Ende.
-        // Zwischen zwei beweglichen Körpern: je zur Hälfte (nicht doppelt zählen!).
-        if (spring.a.fixed && spring.b.fixed) continue;
-        if (spring.a.fixed)      spring.b.espann += e;
-        else if (spring.b.fixed) spring.a.espann += e;
-        else {
-            spring.a.espann += 0.5 * e;
-            spring.b.espann += 0.5 * e;
-        }
     }
 }
 

@@ -33,7 +33,7 @@ class Display {
             if ((b == selected || b.velocity.mag() >= 1e-2) && btnEditor.state) {
                 Arrow arrow = new Arrow(b.position, b.velocity, THEME_VELOCITY, "\\vec v_0");
                 arrow.onChange = updated -> {
-                    if (updated.mag() <= b.radius) {
+                    if (b.contains(PVector.add(b.position, updated))) {
                         b.velocity = new PVector(0, 0);
                     } else {
                         b.velocity = PVector.sub(

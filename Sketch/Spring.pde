@@ -1,6 +1,6 @@
 final float THREAD_STIFFNESS = 1e5;
 
-class Spring implements Selectable {
+class Spring implements Selectable, Inspectable {
     public static final int PEAKS_PER_DISTANCE = 2;
 
     float stiffness;
@@ -36,7 +36,7 @@ class Spring implements Selectable {
     
     float elasticEnergy() {
         if (this.stiffness >= THREAD_STIFFNESS) return 0;
-        return 0.5 * this.stiffness * this.extension();
+        return 0.5 * this.stiffness * sq(this.extension());
     }
 
     // Kopie, die zwischen den Körpern `a` und `b` (aus dem kopierten
@@ -163,5 +163,9 @@ class Spring implements Selectable {
 
     float extension() {
         return length() - length;
+    }
+
+    Inspector createInspector() {
+        return new SpringInspector(this);
     }
 }

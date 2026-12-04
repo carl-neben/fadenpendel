@@ -14,7 +14,7 @@ class Scenario extends Environment {
 
   // Fester Aufhängepunkt
   Body anchor(float x, float y) {
-    Body a = new Body("a_" + anchors++, 1.0, 0.25, true);
+    Body a = new Circle("a_" + anchors++, 1.0, 0.25, true);
     a.setPosition(new PVector(x, y));
     addBody(a);
     return a;
@@ -22,7 +22,7 @@ class Scenario extends Environment {
 
   // Beweglicher Körper
   Body mass(String name, float m, float r, PVector position) {
-    Body b = new Body(name, m, r, false);
+    Body b = new Circle(name, m, r, false);
     b.setPosition(position);
     addBody(b);
     return b;
@@ -48,6 +48,36 @@ class Scenario extends Environment {
     Spring s = new Spring(stiffness, a, b);
     addSpring(s);
     return s;
+  }
+}
+
+class NewtonPendulum extends Environment {
+  NewtonPendulum() {
+    super();
+    for (int i = 0; i < 5; i++) {
+      Body nAnchor = new Circle("a_" + i, 1.0, 0.25, true);
+      nAnchor.setPosition(new PVector(0.5 * i, 2.5));
+      addBody(nAnchor);
+
+      Body nBody = new Circle("m_" + i, 1.0, 0.25, false);
+      nBody.setPosition(new PVector(0.5 * i, 0));
+      addBody(nBody);
+
+      Spring nSpring = new Spring(THREAD_STIFFNESS, nAnchor, nBody);
+      addSpring(nSpring);
+    }
+
+    Body anchor = new Circle("a_5", 1.0, 0.25, true);
+    anchor.setPosition(new PVector(0.5 * 5, 2.5));
+    addBody(anchor);
+
+    Body body = new Circle("m_5", 1.0, 0.25, false);
+    body.setPosition(new PVector(0.5 * 5 + 2.5, 2.5));
+    addBody(body);
+
+    System.out.println(THREAD_STIFFNESS);
+    Spring spring = new Spring(THREAD_STIFFNESS, anchor, body);
+    addSpring(spring);
   }
 }
 
