@@ -1,9 +1,15 @@
+//Die Simulations File macht eigentlich die Gesamte Physik,
+//auf den ticks sind alle Physikalischen berehcnungen basiert
+
+//Runtime Funktion für die Physik
 void tick(float dt) {
+    //Schritt Kontrolle
     if (!running && !doStep) return;
     if (doStep) doStep = false;
 
-    simTime += dt;
+    simTime += dt;  //Simulationszeit berechnen
 
+    //Kräfte auf die Federn auswirken lassen
     for (Spring spring : env.getSprings()) {
         Force[] forces = spring.forces("F_D");
 
@@ -15,10 +21,12 @@ void tick(float dt) {
 
     // !!! ERSTE IMPLEMENTIERUNG VON KOLLISION ÜBER IMPULSE
 
+    //Körper Berechnen
     ArrayList<Body> bodies = env.getBodies();
     for (int i = 0; i < bodies.size(); i++) {
         Body b1 = bodies.get(i);
         for (int i2 = i + 1; i2 < bodies.size(); i2++) {
+            //Kontrolle, bei dopplungen von Körpern oder fixed Körpern werden diese übersprungen
             Body b2 = bodies.get(i2);
             if (b1 == b2) continue;
             if (b1.fixed && b2.fixed) continue;
@@ -39,7 +47,8 @@ void tick(float dt) {
             if (vRel > 0) { // Körper entfernen sich bereits voneinander; Nichts tun
                 continue;
             }
-
+            
+            //Allgemeine Berechnung von Position und Geschwindigkeit
             float e = 1.0;
             float j = -(1 + e) * vRel / (invMass1 + invMass2);
             
@@ -55,6 +64,7 @@ void tick(float dt) {
     }
 
     for (Body body : env.getBodies()) {    
+        //Einfache Abfrage die keine Kräfte auf fixed Körper wirken lässt
         if (body.fixed) {
             body.clearForces();
             continue;
@@ -89,6 +99,7 @@ void tick(float dt) {
             body.forces.add(new Force(body.position, hand, "F_H", THEME_FORCE_HAND));
         }
 
+        //Luftwiederstand in Abhängigkeit des Schiebereglers im Programm
         if (btnDrag.state) {
             float velocity = body.velocity.mag();
             float dragFactor = -0.5 * 1.204 * body.dragArea() * velocity;
@@ -102,11 +113,6 @@ void tick(float dt) {
 
 
         }
-        
-
-        //float Fliehkraft = (body.mass * sq(velocity) / spring.length() );
-        //body.forces.add(new Force(body.position ,body.position, "|F_f|=" + round(Fliehkraft*10)/10.0 + "\\,\\mathrm{N}", color(0,0,0)));
-        //Fliehkraft
 
         // Resultierende Kraft berechnen 
         PVector res = new PVector(0.0, 0.0);
@@ -122,8 +128,10 @@ void tick(float dt) {
         // Geschwindigkeitsänderung
         PVector dv = a.mult(dt);
 
+        //Speichern der Vorherigen Geschwindigkeit für Periodendauer berechnung
         body.prevVelocity = body.velocity.copy();
 
+        //Neue Geschwindigkeit bestimmen
         body.velocity = body.velocity.add(dv);
 
         // Zurückgelegte Strecke
@@ -136,6 +144,7 @@ void tick(float dt) {
     }
 }
 
+//Funktion zur bestimmung der Periodendauer eines Körpers
 void Schwingungsdaten() {
     for (Body body : env.getBodies()) {    
         if (body.fixed) continue;
