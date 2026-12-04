@@ -1,4 +1,4 @@
-// Weitere Szenarien. Jedes Szenario ist eine Unterklasse von Environment
+// Jedes Szenario ist eine Unterklasse von Environment
 // und baut im Konstruktor seine Körper und Federn auf.
 //
 // Wichtig: Federn bestimmen ihre Ruhelänge aus den Positionen beim Erzeugen.
@@ -251,15 +251,15 @@ class Ground extends Scenario {
 // Erzeugt das Szenario mit der Nummer `index` (Tasten 0–9).
 Environment createScenario(int index) {
   switch (index) {
-    case 1: return new NewtonPendulum();
-    case 2: return new SimplePendulum();
-    case 3: return new DoublePendulum();
+    case 1: return new SimplePendulum();
+    case 2: return new SpringOscillator();
+    case 3: return new TripleSpring();
     case 4: return new ElasticPendulum();
-    case 5: return new CoupledPendulums();
-    case 6: return new SpringOscillator();
+    case 5: return new DoublePendulum();
+    case 6: return new NewtonPendulum();
     case 7: return new Chain();
     case 8: return new UnequalCollision();
-    case 9: return new TripleSpring();
+    case 9: return new CoupledPendulums();
     case 0: return new Ground();
     default: return null;
   }

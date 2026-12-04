@@ -1,5 +1,7 @@
+//Beschreibt die Umgebung des Objektes und die damit einhergehenden eigenschaften
+
 class Environment {
-  float gravity;       // e.g. 9,81 m/s^2
+  float gravity;       //Schwerkraft wird definiert
   ArrayList<Body> bodies;
   ArrayList<Spring> springs;
   
@@ -9,6 +11,7 @@ class Environment {
     this.springs = new ArrayList();
   }
   
+  //Gesamte Potenziale Energie im System
   float potentialEnergy() {
     float total = 0.0;
     for (Body body : this.bodies) {
@@ -17,6 +20,7 @@ class Environment {
     return total;
   }
 
+  //Gesamte Kinetische Energie im System
   float kineticEnergy() {
     float total = 0.0;
     for (Body body : this.bodies) {
@@ -25,6 +29,7 @@ class Environment {
     return total;
   }
 
+  //Gesamte Spannenergie im System
   float elasticEnergy() {
     float total = 0.0;
     for (Spring spring : this.springs) {
@@ -33,14 +38,17 @@ class Environment {
     return total;
   }
 
+  //Gesamte Energie im System
   float totalEnergy() {
     return potentialEnergy() + elasticEnergy() + kineticEnergy();
   }
 
+  //Festlegen von g (Ortsfaktor) auf 9,81
   Environment() {
     this(9.81);
   }
   
+  //Bodies und Springs im Environment Speichern
   int addBody(Body body) {
     this.bodies.add(body);
     return this.bodies.size() - 1; 
@@ -55,6 +63,7 @@ class Environment {
     return this.bodies.get(index);
   }
   
+  //Die Bodies und Springs im Environment auslesen
   ArrayList<Body> getBodies() {
     return this.bodies;
   }
@@ -63,8 +72,9 @@ class Environment {
     return this.springs;
   }
 
-  // Tiefe Kopie des gesamten Environments. Die Federn der Kopie hängen an
-  // den *kopierten* Körpern; die Zuordnung läuft über den Index in `bodies`.
+  // Kopie des gesamten Environments. Die Federn der Kopie hängen an
+  // den *kopierten* Körpern; die Zuordnung läuft über den Index in `bodies`
+  //Wird benötigt um das Environment und die Bodies zu speichern wenn z.b. der Editor geöffnet wird und danach auf reset gedrückt wird
   Environment copy() {
     Environment copy = new Environment(gravity);
 
