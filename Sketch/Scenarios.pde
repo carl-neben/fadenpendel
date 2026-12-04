@@ -198,7 +198,7 @@ class TripleSpring extends Scenario {
 // 9) Trampolin: waagerechte, vorgespannte Perlenkette zwischen zwei Ankern,
 //    auf die ein Ball fällt.
 //
-//    - Ruhelänge < Perlenabstand  ->  Kette steht von Anfang an unter Zug
+//    - Ruhelänge < Punktenabstand  ->  Kette steht von Anfang an unter Zug
 //      (Spannkraft = D * (Abstand - Ruhelänge)); ohne Vorspannung würde sie
 //      wie ein loses Seil durchhängen und nichts abfedern.
 //    - D = 600 liegt unter THREAD_STIFFNESS (kein kritisch gedämpfter Faden),
