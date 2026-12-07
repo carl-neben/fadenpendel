@@ -1,6 +1,9 @@
+//Klasse für die Federn
+
 final float THREAD_STIFFNESS = 1e5;
 
 class Spring implements Selectable, Inspectable {
+    //Anzahl der Zacken pro Länge definieren
     public static final int PEAKS_PER_DISTANCE = 2;
 
     float stiffness;
@@ -9,6 +12,7 @@ class Spring implements Selectable, Inspectable {
 
     Body a, b;
 
+    //Konstruktor der Federn
     Spring(float stiffness, Body a, Body b) {
         this.a = a;
         this.b = b;
@@ -17,6 +21,7 @@ class Spring implements Selectable, Inspectable {
         this.length = length();
     }
 
+    //Festlegen der Federkonstante
     public void setStiffness(float k) {
         this.stiffness = k;
 
@@ -34,6 +39,7 @@ class Spring implements Selectable, Inspectable {
         this.damping = damping;
     }
     
+    //Berechnung der Spannenergie
     float elasticEnergy() {
         if (this.stiffness >= THREAD_STIFFNESS) return 0;
         return 0.5 * this.stiffness * sq(this.extension());
@@ -50,6 +56,7 @@ class Spring implements Selectable, Inspectable {
         return copy;
     }
 
+    //Kräfte Berechnung
     Force[] forces(String label) {
         PVector a = this.a.position();
         PVector b = this.b.position();
@@ -67,13 +74,14 @@ class Spring implements Selectable, Inspectable {
 
         PVector force = PVector.mult(normal, f);
 
-        // [0]: Kraft auf b, [1]: Kraft auf a;
+        // [1]: Kraft auf b, [2]: Kraft auf a;
         return new Force[] {
             new Force(b, force, label, THEME_FORCE_SPRING),
             new Force(a, PVector.mult(force, -1), label, THEME_FORCE_SPRING)
         };
     }
 
+    //Entscheidung ob die Feder als Linie oder als Feder gemahlt werden soll
     public void draw(Camera cam) {
         stroke(0);
         if (this.stiffness >= THREAD_STIFFNESS) {
@@ -85,6 +93,7 @@ class Spring implements Selectable, Inspectable {
 
     final float SPRING_AMPLITUDE = 0.2;
 
+    //Malen der Feder wenn diese eine Feder ist
     private void draw_as_spring(Camera cam) {
         cam.strokeWeight(1);
 
@@ -124,11 +133,13 @@ class Spring implements Selectable, Inspectable {
         endShape();
     }
 
+    //Malen der Feder wenn diese als Faden gilt
     private void draw_as_line(Camera cam) {
         cam.strokeWeight(1);
         line(a.position.x, a.position.y, b.position.x, b.position.y);
     }
     
+    //Lengenberechnung der Feder
     float length(){
         float s1 = b.position.x - a.position.x;
         float s2 = b.position.y - a.position.y;
@@ -138,10 +149,13 @@ class Spring implements Selectable, Inspectable {
         return length;
     }
 
+    //Lokalisierung des Mittelpunktes der Feder
     PVector midpoint() {
         return PVector.lerp(this.a.position, this.b.position, 0.5);
     }
 
+
+    //Malen einer Begrenzung der Feder
     void drawBounding(Camera camera, float gap) {
         float rad = PVector.sub(b.position, a.position).heading();
         float width =  (this.stiffness >= THREAD_STIFFNESS) ? 0.5 : (2 * SPRING_AMPLITUDE);
@@ -161,10 +175,12 @@ class Spring implements Selectable, Inspectable {
         return this.midpoint();
     }
 
+    //Auslenkung der Feder bestimmen
     float extension() {
         return length() - length;
     }
 
+    //Erschaffen des Inspektors für die Feder
     Inspector createInspector() {
         return new SpringInspector(this);
     }
