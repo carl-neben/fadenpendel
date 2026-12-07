@@ -76,10 +76,13 @@ class BodyInspector extends Inspector {
         velocity.addData("total", "v", color(THEME_ACCELERATION, 150), 1.2);
         
         Rows fields = new Rows(
-            row("m=", positiveField(body.mass, v -> { body.mass = v; }), "\\mathrm{kg}"),
-            row("T=", new Label(() -> "" + round(body.SimT * 10) / 10.0), "\\mathrm{s}"),
-            row("f=", new Label(() -> "" + round((1.0 / body.SimT) * 100) / 100.0), "\\mathrm{Hz}")
+            row("m=", positiveField(body.mass, v -> { body.mass = v; }), "\\mathrm{kg}")
         );
+
+        if (body.SimT != 0.0) {
+            fields.elements.add(row("T=", new Label(() -> "" + round(body.SimT * 10) / 10.0), "\\mathrm{s}"));
+            fields.elements.add(row("f=", new Label(() -> "" + round((1.0 / body.SimT) * 100) / 100.0), "\\mathrm{Hz}"));
+        }
 
         body.addInspectorRows(fields);
 
