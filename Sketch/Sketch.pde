@@ -1,3 +1,7 @@
+//Sketch File des Projektes und damit der Initiator
+//Hier wird alles Initialisiert
+
+//Festlegen der Statischen Variablen die sich im Programm nicht mehr verändern
 final float STEP = 1.0 / (1000.0);
 final float FORCE_SCALE = 0.075;
 final float ACCELERATION_SCALE = 0.1;
@@ -8,8 +12,9 @@ final float HAND_FREQUENCY        = 4;    // Hz – wie schnell der Körper der 
 final float HAND_DAMPING          = 0.8;  // ζ – < 1 leicht federnd, 1 = kein Überschwingen
 final float HAND_MAX_ACCELERATION = 50;   // m/s² – Obergrenze, ca. 5 g
 
+//Initialisierung der Objekte im Programm
 Environment initial = new Environment();
-Environment env = new NewtonPendulum();
+Environment env = new SimplePendulum();
 Camera cam = new Camera();
 Display display = new Display();
 
@@ -65,6 +70,7 @@ Body grabbed = null;
 PVector mouseWorld = new PVector();   // Mausposition in Weltkoordinaten (m)
 PVector mouseVelocity = new PVector(); // Mausgeschwindigkeit in Weltkoordinaten (m/s)
 
+//Variablen für die Zeitkontrolle und nachvollziehbarkeit
 float simTime = 0.0;                  // vergangene Simulationszeit (s)
 final float CONTACT_LIFETIME = 0.3;   // Sichtbarkeit eines Kontakts nach der letzten Berührung (s)
 
@@ -77,11 +83,14 @@ boolean didStep = false;
 ScreenSpaceElement focused = null;
 WorldSpaceElement captured = null;
 
+//Setup void des Programmes
 void setup() {
+  //Festlegen der Gravitation die im Environment gegeben ist
   inpGravity.onValue = value -> {
     env.gravity = value;
   };
 
+  //Initialisierung des Fensters
   size(1280, 800);
   pixelDensity(2);
   
@@ -121,7 +130,9 @@ void setup() {
   last = millis();
 }
 
+//Draw Funktion des Programmes
 void draw() {
+  //Zeitbestimmung
   float now = millis();
   float dt = (now - last) / 1000.0;  // Δd/Zeitdifferenz der letzten Frames
   last = now;
@@ -144,19 +155,21 @@ void draw() {
     accumulator -= STEP;
   }
 
+  //Aktualisieren der Daten
   if (didStep) energy.add("total", new PVector(simTime, env.totalEnergy()));
   if (didStep) energy.add("kinetic", new PVector(simTime, env.kineticEnergy()));
   if (didStep) energy.add("potential", new PVector(simTime, env.potentialEnergy()));
   if (didStep) energy.add("elastic", new PVector(simTime, env.elasticEnergy()));
   if (didStep) inspectors.step(simTime, env);
 
+  //Hintergrundfarbe
   background(THEME_BACKGROUND);
 
   if (btnEditor.state) cam.drawGrid();
   if (btnEditor.state && guideHolder != null) if (guideHolder != null) drawThreadGuide(cam, guideHolder, guideBody);
   display.draw(cam); // Welt ganz unten...
   
-  if (btnForce.state) forceOverlay.draw(cam); // ...dann Welt-Overlays
+  if (btnForce.state) forceOverlay.draw(cam); // ...dann Welt-Overlays...
   if (btnVelocity.state) velocityOverlay.draw(cam);
   if (btnAcceleration.state) accelerationOverlay.draw(cam);
 
@@ -168,6 +181,7 @@ void draw() {
   didStep = false;
 }
 
+//Finden der Bodies
 Body getBodyAt(PVector world) {
   for (Body b : env.bodies) {
     if (b.contains(world)) {
@@ -177,6 +191,7 @@ Body getBodyAt(PVector world) {
   return null;
 }
 
+//Finden der Federn
 Spring getSpringAt(PVector world) {
   for (Spring s : env.springs) {
     PVector a = s.a.position;
@@ -199,6 +214,7 @@ Spring getSpringAt(PVector world) {
   return null;
 }
 
+//Auf Mausklicks reagieren je nach position der Maus
 void mousePressed() {
   focus(null);
   PVector mouseScreen = new PVector(mouseX, mouseY);
@@ -207,13 +223,14 @@ void mousePressed() {
   if (overlay.handleMouse(mouseScreen)) return;
   if (inspectorArrowOverlay.handleMouse(mouseWorld, cam)) return;
 
-  selected = getBodyAt(mouseWorld);                    // bodies before springs, as before
+  selected = getBodyAt(mouseWorld);                    // Körper vor Federn
   if (selected == null) selected = getSpringAt(mouseWorld);
 
   if (selected instanceof Inspectable) inspectors.open((Inspectable) selected);
   else inspectors.close();
 }
 
+//Malen der Verbidungen
 void drawThreadGuide(Camera cam, Spring holder, Body body) {
   PVector centre = holder.a.position;
   float r = holder.length;
@@ -250,6 +267,7 @@ void drawThreadGuide(Camera cam, Spring holder, Body body) {
   cam.leave();
 }
 
+//Reaktion aufs Loslassen der Maus
 void mouseReleased() {
   if (captured != null) {
     captured.onRelease();
@@ -260,6 +278,7 @@ void mouseReleased() {
   grabbed = null;
 }
 
+//Reaktion auf bewegung der Maus
 void mouseDragged(MouseEvent e) {
   PVector mouseScreen = new PVector(mouseX, mouseY);
   PVector mouseWorld = cam.screenToWorld(mouseScreen);
@@ -324,10 +343,12 @@ void loadEnvironment(Environment environment) {
   inpGravity.setValue(env.gravity);    // Feld zeigt, was wirklich gilt
 }
 
+//Zoom mit dem Mausrad beeinflussen
 void mouseWheel(MouseEvent e) {
   float c = e.getCount();
   cam.zoom *= pow(1.05, -c);
 }
+
 
 void focus(ScreenSpaceElement element) {
   if (focused == element) return;
@@ -335,7 +356,9 @@ void focus(ScreenSpaceElement element) {
   focused = element;
 }
 
+//Abfrage von Tastendruck
 void keyPressed() {
+  //Löschen von Objekten
   if (selected != null && btnEditor.state && keyCode == BACKSPACE && focused == null) {
     env.bodies.remove(selected);
     env.springs.removeIf(s -> s.a == selected || s.b == selected);
@@ -355,13 +378,15 @@ void keyPressed() {
     key = 0;
   }
  
+  //Pausieren des Programmes
   if (key == ' ' && !btnEditor.state) {
     running = !running;
   }
 
+  //Zurücksetzen des Programmes
   if (key == 'r') loadEnvironment(initial.copy());
 
-  // Szenario wechseln (siehe Sketch/Scenarios.pde)
+  //Szenario wechseln (siehe Sketch/Scenarios.pde)
   if (key >= '0' && key <= '9') {
     Environment scenario = createScenario(key - '0');
     if (scenario != null) {
@@ -370,15 +395,18 @@ void keyPressed() {
     }
   }
 
+  //Einzelne Zeitschritte machen
   if (!running && keyCode == ENTER) {
     doStep = true;
   }
 
+  //in den Editor modus gehen
   if (keyCode == TAB) {
     btnEditor.set(!btnEditor.state);
   }
 }
 
+//Phi als Auslenkungswinkel
 static float phi(PVector centre, PVector body) {
   float dx = body.x - centre.x;
   float dy = body.y - centre.y;      // Welt: y zeigt nach oben, beim Hängen also negativ
