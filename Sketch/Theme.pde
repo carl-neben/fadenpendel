@@ -27,3 +27,7 @@ final int   THEME_TOGGLE_KNOB_OFF      = color(30);
 final int   THEME_TOGGLE_KNOB_ON       = color(255);
 
 final int THEME_FORCE_HAND = color(0, 140, 150);   // petrol
+
+// Knöpfe: gleiche Kontur wie die Toggles, kurzes graues Aufblinken beim Klick.
+final int THEME_BUTTON_FILL         = color(255);
+final int THEME_BUTTON_FILL_PRESSED = color(200);

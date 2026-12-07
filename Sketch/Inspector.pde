@@ -77,7 +77,8 @@ class BodyInspector extends Inspector {
         
         Rows fields = new Rows(
             row("m=", positiveField(body.mass, v -> { body.mass = v; }), "\\mathrm{kg}"),
-            row("T=", new Label(() -> "" + round(body.SimT * 10) / 10.0), "\\mathrm{s}")
+            row("T=", new Label(() -> "" + round(body.SimT * 10) / 10.0), "\\mathrm{s}"),
+            row("f=", new Label(() -> "" + round((1.0 / body.SimT) * 100) / 100.0), "\\mathrm{Hz}")
         );
 
         body.addInspectorRows(fields);
