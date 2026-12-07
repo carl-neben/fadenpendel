@@ -77,6 +77,11 @@ boolean didStep = false;
 ScreenSpaceElement focused = null;
 WorldSpaceElement captured = null;
 
+ScreenSpaceOverlay tutorialOverlay = new ScreenSpaceOverlay();
+TutorialPanel tutorialPanel = new TutorialPanel();
+
+boolean tutorial = true;    // Startet standardmäßig das Tutorial bei jedem Programmstart
+
 void setup() {
   inpGravity.onValue = value -> {
     env.gravity = value;
@@ -99,6 +104,7 @@ void setup() {
 
   overlay.add(menu, TOP_LEFT, new PVector(50, 50));
   overlay.add(editor, TOP_RIGHT, new PVector(-50, 50));
+  tutorialOverlay.add(tutorialPanel, TOP_CENTRE, new PVector(0, 50));   // oben mittig, damit es das Menü links nicht verdeckt
   ScreenSpaceOverlay.Entry  energyEntry = overlay.add(energyPanel, BOTTOM_RIGHT, new PVector(-50, -50));
 
   btnEnergy.onChange = on -> {
@@ -134,7 +140,7 @@ void draw() {
   mouseVelocity = PVector.sub(mouseNow, mouseWorld).div(max(dt, 1e-3));
   mouseWorld = mouseNow;
 
-  if (running || doStep) didStep = true;
+  if (running || doStep || simTime == 0.0) didStep = true;
 
   // 240 Steps pro Sekunde. Pro Frame werden alle Steps "aufgeholt", die während Δd hätten
   // passieren müssen.
@@ -161,6 +167,7 @@ void draw() {
   if (btnAcceleration.state) accelerationOverlay.draw(cam);
 
   overlay.drawToScreen(cam); // ...dann UI
+  tutorialOverlay.drawToScreen(cam);
   inspectors.draw(cam);
   inspectorArrowOverlay.draw(cam);
 
@@ -204,6 +211,7 @@ void mousePressed() {
   PVector mouseScreen = new PVector(mouseX, mouseY);
   PVector mouseWorld = cam.screenToWorld(mouseScreen);
   if (inspectors.handleMouse(mouseScreen)) return;
+  if (tutorialOverlay.handleMouse(mouseScreen)) return;
   if (overlay.handleMouse(mouseScreen)) return;
   if (inspectorArrowOverlay.handleMouse(mouseWorld, cam)) return;
 
@@ -352,6 +360,12 @@ void keyPressed() {
   if (keyCode == ESC && inspectors.isOpen()) {
     inspectors.close();
     selected = null;
+    key = 0;
+  }
+
+  // Esc bricht das Tutorial ab (key = 0, sonst beendet Processing den Sketch)
+  if (keyCode == ESC && tutorialOverlay.active) {
+    tutorialPanel.close();
     key = 0;
   }
  

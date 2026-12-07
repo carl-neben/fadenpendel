@@ -7,7 +7,26 @@ static TeXIcon latexIcon(String tex, float size) {
   String key = size + "|" + tex;
   TeXIcon icon = cache.get(key);
   if (icon == null) {
-    icon = new TeXFormula(tex).createTeXIcon(TeXConstants.STYLE_DISPLAY, size);
+    icon = new TeXFormula(tex).new TeXIconBuilder()
+      .setStyle(TeXConstants.STYLE_DISPLAY)
+      .setSize(size)
+      .build();
+    icon.setForeground(java.awt.Color.BLACK);
+    cache.put(key, icon);
+  }
+  return icon;
+}
+
+static TeXIcon latexIcon(String tex, float size, float maxWidth) {
+  String key = maxWidth + "|" + size + "|" + tex;
+  TeXIcon icon = cache.get(key);
+  if (icon == null) {
+    icon = new TeXFormula(tex).new TeXIconBuilder()
+      .setStyle(TeXConstants.STYLE_DISPLAY)
+      .setSize(size)
+      .setWidth(TeXConstants.UNIT_PIXEL, maxWidth, TeXConstants.ALIGN_LEFT)
+      .setInterLineSpacing(TeXConstants.UNIT_EX, 0.5f)
+      .build();
     icon.setForeground(java.awt.Color.BLACK);
     cache.put(key, icon);
   }

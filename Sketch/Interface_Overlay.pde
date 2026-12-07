@@ -81,6 +81,7 @@ class ScreenSpaceOverlay {
     }
 
     boolean handleMouse(PVector position) {
+        if (!active) return false;
         for (Entry e : this.entries) {
             if (!e.bounds.contains(position)) continue;
             if (e.element.handleMouse(position, e.bounds)) {
