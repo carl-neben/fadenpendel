@@ -12,12 +12,13 @@ final float HAND_FREQUENCY        = 4;    // Hz – wie schnell der Körper der 
 final float HAND_DAMPING          = 0.8;  // ζ – < 1 leicht federnd, 1 = kein Überschwingen
 final float HAND_MAX_ACCELERATION = 50;   // m/s² – Obergrenze, ca. 5 g
 
-//Initialisierung der Objekte im Programm
+//Initialisierung der Umgebungs Objekte
 Environment initial = new Environment();
 Environment env = new SimplePendulum();
 Camera cam = new Camera();
 Display display = new Display();
 
+//Initialisierung der UI
 ScreenSpaceOverlay overlay = new ScreenSpaceOverlay();
 WorldSpaceOverlay inspectorArrowOverlay = new WorldSpaceOverlay();
 
@@ -59,6 +60,7 @@ WorldSpaceOverlay forceOverlay = new WorldSpaceOverlay();
 WorldSpaceOverlay velocityOverlay = new WorldSpaceOverlay();
 WorldSpaceOverlay accelerationOverlay = new WorldSpaceOverlay();
 
+//Initialisierung weiterer Variablen
 Selectable selected = null;
 Selectable pselected = null;
 
