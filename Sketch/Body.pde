@@ -1,4 +1,11 @@
+//Die Body Klasse dient als Vorlage für alle Bodies im Programm,
+//Generell giebt es 3 Arten: Hanging, Anchor, und Fixed
+//Hanging sind die "normalen" Physikalisch Beeinflussten Körper
+//Anchor sind die Anker Punkte in der Simulation an denen die Pendel hängen
+//Hanging sind Bodies welche statisch sind und sich nicht bewegen
+
 abstract class Body implements Selectable, Inspectable {
+  //Atribute der Bodies Definieren
   String identifier;
   float mass;
   PVector position;
@@ -10,6 +17,7 @@ abstract class Body implements Selectable, Inspectable {
   ArrayList<Force> lastForces;
   public boolean fixed;
 
+  //Konstruktor der Bodies
   Body(String identifier, float mass, boolean fixed) {
     this.identifier = identifier;
 
@@ -35,26 +43,32 @@ abstract class Body implements Selectable, Inspectable {
     rect(bounds.position.x - gap, bounds.position.y - gap, bounds.size.x + 2 * gap, bounds.size.y + 2 * gap);
   }
 
+  //Positions Update
   void setPosition(PVector updated) {
     this.position = updated;
   }
 
+  //Geschwindigkeits Update
   void setVelocity(PVector updated) {
     this.velocity = updated;
   }
   
+  //Positions Update
   void move(PVector delta) {
     this.position = this.position.add(delta);
   }
   
+  //Kraft Update
   void applyForce(Force force) {
     this.forces.add(force);
   }
 
+  //Positions Abfrage
   PVector position() {
     return position;
   }
 
+  //Die aktuellen Kräfte in den Vergangenen speichern und dann die aktuellen Kräfte löschen für nächsten Tick
   void clearForces() {
     lastForces = new ArrayList<Force>(forces);
     forces.clear();
@@ -66,11 +80,13 @@ abstract class Body implements Selectable, Inspectable {
     return this.position;
   }
 
+  //Berechnung Kinetischer Energie
   float kineticEnergy() {
     if (this.fixed) return 0.0;
     return 0.5 * this.mass * this.velocity.mag() * this.velocity.mag();
   }
 
+  //Berechnung Potenzielle Energie
   float potentialEnergy(float g) {
     if (this.fixed) return 0.0;
     return this.mass * g * this.position.y; // => y = 0 ist der Nullpunkt
@@ -79,6 +95,7 @@ abstract class Body implements Selectable, Inspectable {
   abstract boolean contains(PVector absolute, float margin);
   boolean contains(PVector absolute) { return this.contains(absolute, 0.0); }
 
+  //Erschaffen des Inspektors (beim klicken auf den Bodie abgerufen)
   Inspector createInspector() {
     return new BodyInspector(this);
   }
@@ -89,14 +106,18 @@ abstract class Body implements Selectable, Inspectable {
   abstract float dragArea();
 }
 
+//Circle Klasse für die "standart" Bodies welche ja Kreise sind
 class Circle extends Body {
+  //Radius als neue Variable
   float radius;
 
+  //Kontruktor der Kreise
   Circle(String identifier, float mass, float radius, boolean fixed) {
     super(identifier, mass, fixed);
     this.radius = radius;
   }
 
+  //Funktion zum Kopieren von Kreisen
   Circle copy() {
     Circle circle = new Circle(this.identifier, this.mass, this.radius, this.fixed);
     circle.velocity = this.velocity.copy();
@@ -106,13 +127,14 @@ class Circle extends Body {
     return circle;
   }
 
+  //Kontakt abfrage für Bodies
   Contact contact(Body other) {
     if (other instanceof HalfPlane) {
       Contact c = ((HalfPlane) other).contact(this);
       if (c == null) return null;
       return new Contact(PVector.mult(c.normal, -1), c.depth, c.point);   // Normale zeigt von a nach b
     }
-    if (!(other instanceof Circle)) return null;   // other shape pairs: later
+    if (!(other instanceof Circle)) return null;   // andere Formen, für evnt spätere Erweiterung
     Circle c = (Circle) other;
     PVector delta = PVector.sub(c.position, position);
     float distance = delta.mag();
@@ -122,8 +144,10 @@ class Circle extends Body {
     return new Contact(normal, depth, PVector.add(position, PVector.mult(normal, radius - depth / 2)));
   }
 
-  float dragArea() { return 0.4 * PI * radius * radius; }   // sphere: c_w ≈ 0.4
+  //Dynamische Berechnung der Fläche auf die der Luftwiedertand wirkt
+  float dragArea() { return 0.4 * PI * radius * radius; }   // Kreis: c_w ≈ 0.4
 
+  //Malen eines Rechteckes
   Rectangle aabb() {
     return new Rectangle(
       new PVector(position.x - radius, position.y - radius),
@@ -233,6 +257,7 @@ class HalfPlane extends Body {
     return new float[] { PVector.dot(PVector.sub(view, position), tangent()), half };
   }
 
+  //Malen der Bodies
   void draw(Camera camera) {
     float[] span = visibleSpan(camera);
     PVector t = tangent();
