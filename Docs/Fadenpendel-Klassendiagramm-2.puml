@@ -1,0 +1,473 @@
+@startuml Fadenpendel
+' ============================================================
+'  Fadenpendel - UML Klassendiagramm (aufgeräumte Fassung)
+'  Processing-Sketch (Java), 19 .pde-Dateien
+'  Import: vpascode.com/editor -> PlantUML -> Edit in VP Online
+'  Vollständige Signaturen: Fadenpendel_UML_Klassenkatalog.md
+' ============================================================
+
+skinparam backgroundColor #FCFCFD
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam roundcorner 10
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam ArrowColor #6B7280
+skinparam ArrowThickness 1
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #6B7280
+skinparam packageStyle rectangle
+skinparam packageBorderColor #C7CDD6
+skinparam packageFontColor #4B5563
+skinparam packageTitleFontSize 13
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #AEB6C2
+  HeaderBackgroundColor #F5F7FA
+  FontColor #1F2937
+}
+
+' --- Farbschema je Paket -------------------------------------
+skinparam class {
+  BackgroundColor<<schnitt>> #EDF2FA
+  BorderColor<<schnitt>> #7E96BC
+  BackgroundColor<<physik>> #FDF4E5
+  BorderColor<<physik>> #D3A15C
+  BackgroundColor<<render>> #EAF4EC
+  BorderColor<<render>> #74A783
+  BackgroundColor<<ui>>     #F1EEF8
+  BorderColor<<ui>>     #998BC2
+  BackgroundColor<<insp>>   #FBEDED
+  BorderColor<<insp>>   #C98F8F
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+' ============================================================
+package "Schnittstellen" {
+  interface Selectable <<schnitt>> {
+    + drawBounding(camera : Camera, gap : float)
+    + attach() : PVector
+  }
+  interface Inspectable <<schnitt>> {
+    + createInspector() : Inspector
+  }
+  interface WorldSpaceElement <<schnitt>> {
+    + draw(camera : Camera)
+  }
+  interface ScreenSpaceElement <<schnitt>> {
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+    + dimensions() : PVector
+  }
+  interface Drawable <<schnitt>> {
+    + draw(camera : Camera)
+  }
+}
+
+' ============================================================
+package "Physik" {
+  abstract class Body <<physik>> {
+    + identifier : String
+    + mass : float
+    + fixed : boolean
+    --
+    + position : PVector
+    + velocity : PVector
+    + forces : ArrayList<Force>
+    + lastForces : ArrayList<Force>
+    + prevVelocity : PVector
+    --
+    {abstract} + copy() : Body
+    {abstract} + aabb() : Rectangle
+    {abstract} + contact(other : Body) : Contact
+    {abstract} + dragArea() : float
+    {abstract} + draw(camera : Camera)
+    --
+    + applyForce(force : Force)
+    + clearForces()
+    + kineticEnergy() : float
+    + potentialEnergy(g : float) : float
+    + drawBounding(camera : Camera, gap : float)
+    + attach() : PVector
+  }
+
+  class Circle <<physik>> {
+    + radius : float
+    --
+    + contact(other : Body) : Contact
+    + dragArea() : float
+    + draw(camera : Camera)
+    + drawFixed(camera : Camera)
+  }
+
+  class HalfPlane <<physik>> {
+    + normal : PVector
+    --
+    + signedDistance(point : PVector) : float
+    + distance() : float
+    + tangent() : PVector
+    + contact(other : Body) : Contact
+    + visibleSpan(camera : Camera) : float[]
+    + draw(camera : Camera)
+  }
+
+  class Spring <<physik>> {
+    + stiffness : float
+    + length : float
+    + damping : float
+    + a : Body
+    + b : Body
+    --
+    + forces(label : String) : Force[]
+    + elasticEnergy() : float
+    + extension() : float
+    + setStiffness(k : float)
+    + copy(a : Body, b : Body) : Spring
+    + draw(cam : Camera)
+    + drawBounding(camera : Camera, gap : float)
+    + attach() : PVector
+  }
+
+  class Force <<physik>> {
+    + origin : PVector
+    + vector : PVector
+    + label : String
+    + stroke : int
+    --
+    + scaled(scalar : float) : Force
+  }
+
+  class Contact <<physik>> {
+    + normal : PVector
+    + depth : float
+    + point : PVector
+  }
+
+  class Environment <<physik>> {
+    + gravity : float
+    + bodies : ArrayList<Body>
+    + springs : ArrayList<Spring>
+    --
+    + addBody(body : Body) : int
+    + addSpring(spring : Spring) : int
+    + getBody(index : int) : Body
+    + copy() : Environment
+    --
+    + potentialEnergy() : float
+    + kineticEnergy() : float
+    + elasticEnergy() : float
+    + totalEnergy() : float
+  }
+
+  class Scenario <<physik>> {
+    + anchors : int
+    --
+    + anchor(x : float, y : float) : Body
+    + mass(name : String, m : float, r : float, position : PVector) : Body
+    + hanging(origin : Body, length : float, angle : float) : PVector
+    + plane(name : String, point : PVector, normal : PVector) : Body
+    + thread(a : Body, b : Body) : Spring
+    + spring(stiffness : float, a : Body, b : Body) : Spring
+  }
+}
+
+' ============================================================
+package "Rendering" {
+  class Camera <<render>> {
+    + x : float
+    + y : float
+    + zoom : float
+    --
+    + enter()
+    + leave()
+    + entered(lambda : Runnable)
+    + screenToWorld(screen : PVector) : PVector
+    + worldToScreen(world : PVector) : PVector
+    + closestGridPoint(position : PVector) : PVector
+    + drawGrid()
+    + latex(tex : String, x : float, y : float)
+    + latexScreen(tex : String, x : float, y : float, size : float)
+    + strokeWeight(w : float)
+    + pan(dx : float, dy : float)
+    + zoom(d : float)
+    + handleDrag()
+  }
+
+  class Display <<render>> {
+    + strokeBody : int
+    + fillBody : int
+    + strokeSpring : int
+    + fillSpring : int
+    --
+    + draw(cam : Camera)
+  }
+
+  class Rectangle <<render>> {
+    + position : PVector
+    + size : PVector
+    --
+    + absolute(relative : PVector) : PVector
+    + relative(absolute : PVector) : PVector
+    + contains(absolute : PVector) : boolean
+  }
+
+  class WorldSpaceOverlay <<render>> {
+    + elements : ArrayList<WorldSpaceElement>
+    + active : boolean
+    --
+    + draw(camera : Camera)
+    + handleMouse(worldPosition : PVector, camera : Camera) : boolean
+  }
+
+  class ScreenSpaceOverlay <<render>> {
+    + entries : ArrayList<Entry>
+    + active : boolean
+    --
+    + add(element, anchor : PVector, pivot : PVector, offset : PVector) : Entry
+    + remove(element : ScreenSpaceElement)
+    + layout()
+    + drawToScreen(camera : Camera)
+    + handleMouse(position : PVector) : boolean
+  }
+
+  class "ScreenSpaceOverlay.Entry" as Entry <<render>> {
+    + element : ScreenSpaceElement
+    + anchor : PVector
+    + pivot : PVector
+    + offset : PVector
+    + bounds : Rectangle
+  }
+
+  class WorldLabel <<render>> {
+    + tex : String
+    + point : PVector
+    + pivot : PVector
+    --
+    + draw(camera : Camera)
+  }
+
+  class Arrow <<render>> {
+    + origin : PVector
+    + vector : PVector
+    + stroke : int
+    + label : WorldLabel
+    + onChange : Consumer<PVector>
+    --
+    + draw(camera : Camera)
+    + tip() : PVector
+    + handleMouse(worldPosition : PVector, camera : Camera) : boolean
+    + handleDrag(worldPosition : PVector, e : MouseEvent, camera : Camera)
+  }
+}
+
+' ============================================================
+package "UI / Widgets" {
+  class Label <<ui>> {
+    + icon : TeXIcon
+    + getTex : Supplier<String>
+    --
+    + setText(tex : String)
+    + dimensions() : PVector
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+  }
+
+  abstract class Container <<ui>> {
+    + elements : ArrayList<ScreenSpaceElement>
+    --
+    {abstract} + childBounds(bounds : Rectangle) : ArrayList<Rectangle>
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+    + handleMouse(position : PVector, bounds : Rectangle) : boolean
+  }
+
+  class Columns <<ui>> {
+    + align : PVector
+    --
+    + dimensions() : PVector
+    + childBounds(bounds : Rectangle) : ArrayList<Rectangle>
+  }
+
+  class Rows <<ui>> {
+    + align : PVector
+    --
+    + dimensions() : PVector
+    + childBounds(bounds : Rectangle) : ArrayList<Rectangle>
+  }
+
+  class Panel <<ui>> {
+    + dimensions() : PVector
+    + childBounds(bounds : Rectangle) : ArrayList<Rectangle>
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+  }
+
+  class Toggle <<ui>> {
+    + state : boolean
+    + animation : float
+    + onChange : Consumer<Boolean>
+    --
+    + set(state : boolean)
+    + animate()
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+  }
+
+  class TextField <<ui>> {
+    + text : String
+    + committed : String
+    + icon : TeXIcon
+    + onCommit : Consumer<String>
+    --
+    + isValid() : boolean
+    + commit()
+    + onBlur()
+    + handleKey(key : char, keyCode : int) : boolean
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+  }
+
+  class NumberField <<ui>> {
+    + onValue : Consumer<Float>
+    + validate : Predicate<Float>
+    --
+    + parse(text : String) : Float
+    + setValue(value : float)
+  }
+
+  class Diagram <<ui>> {
+    + datas : LinkedHashMap<String, Deque<PVector>>
+    + labels : HashMap<String, String>
+    + colors : HashMap<String, Integer>
+    + weights : HashMap<String, Float>
+    + shown : float[]
+    --
+    + addData(ident : String, label : String, c : int, weight : float)
+    + add(ident : String, data : PVector)
+    + clear()
+    + range() : float[]
+    + toScreen(x : float, y : float, plot : Rectangle, r : float[]) : PVector
+    + drawToScreen(camera : Camera, bounds : Rectangle)
+  }
+}
+
+' ============================================================
+package "Inspektoren" {
+  abstract class Inspector <<insp>> {
+    + element : ScreenSpaceElement
+    --
+    {abstract} + anchor() : PVector
+    + step(t : float, environment : Environment)
+  }
+
+  class BodyInspector <<insp>> {
+    + body : Body
+    + energy : Diagram
+    + velocity : Diagram
+    --
+    + anchor() : PVector
+    + step(t : float, environment : Environment)
+  }
+
+  class SpringInspector <<insp>> {
+    + spring : Spring
+    + energy : Diagram
+    --
+    + anchor() : PVector
+    + step(t : float, environment : Environment)
+  }
+
+  class InspectorHost <<insp>> {
+    + overlay : ScreenSpaceOverlay
+    + current : Inspector
+    + entry : Entry
+    --
+    + open(target : Inspectable)
+    + close()
+    + isOpen() : boolean
+    + step(t : float, environment : Environment)
+    + draw(camera : Camera)
+  }
+}
+
+' ============================================================
+'  Vererbung
+
+Circle -up-|> Body
+HalfPlane -up-|> Body
+Scenario -up-|> Environment
+
+Columns -up-|> Container
+Rows -up-|> Container
+Panel -up-|> Container
+
+NumberField -up-|> TextField
+
+BodyInspector -up-|> Inspector
+SpringInspector -up-|> Inspector
+
+' Realisierungen
+Body ..|> Selectable
+Body ..|> Inspectable
+Spring ..|> Selectable
+Spring ..|> Inspectable
+Container ..|> ScreenSpaceElement
+Label ..|> ScreenSpaceElement
+Toggle ..|> ScreenSpaceElement
+TextField ..|> ScreenSpaceElement
+Diagram ..|> ScreenSpaceElement
+Arrow ..|> WorldSpaceElement
+WorldLabel ..|> WorldSpaceElement
+
+' Aggregationen und Assoziationen
+Environment o-- "0..*" Body : bodies
+Environment o-- "0..*" Spring : springs
+Spring "2" --> "1" Body : a, b
+Body o-- "0..*" Force : forces
+
+Arrow o-- "0..1" WorldLabel : label
+Container o-- "0..*" ScreenSpaceElement : elements
+ScreenSpaceOverlay *-- "0..*" Entry
+Entry o-- "1" ScreenSpaceElement : element
+WorldSpaceOverlay o-- "0..*" WorldSpaceElement : elements
+Inspector o-- "1" ScreenSpaceElement : element
+BodyInspector o-- "2" Diagram
+InspectorHost o-- "0..1" Inspector : current
+InspectorHost *-- ScreenSpaceOverlay
+
+' Abhängigkeiten
+Spring ..> Force : erzeugt
+Body ..> Contact : erzeugt
+Body ..> BodyInspector : createInspector()
+Spring ..> SpringInspector : createInspector()
+Display ..> Camera
+Display ..> Environment
+Camera ..> Rectangle
+
+' ============================================================
+note right of Scenario
+  **Varianten (createScenario, Tasten 0-9)**
+  ..Aufbau je Unterklasse..
+  **1** NewtonPendulum – 6 Kugeln, eine ausgelenkt
+  **2** SimplePendulum – 30°, 4 m Faden
+  **3** DoublePendulum – 2 Massen, chaotisch
+  **4** ElasticPendulum – Masse an Feder k=25
+  **5** CoupledPendulums – 2 Pendel, Koppelfeder
+  **6** SpringOscillator – vertikal, k=2
+  **7** Chain – 8 Glieder, 1 kg
+  **8** UnequalCollision – 3 kg gegen 1 kg
+  **9** TripleSpring – 3 Massen, k=25
+  **0** Ground – Boden + 45°-Schräge
+end note
+
+note bottom of Body
+  prevVelocity wird deklariert,
+  aber nie verwendet.
+end note
+
+note bottom of Drawable
+  Im Code vorhanden, aber von
+  keiner Klasse implementiert.
+end note
+
+@enduml

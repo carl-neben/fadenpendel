@@ -27,10 +27,24 @@ class Label implements ScreenSpaceElement {
     TeXIcon icon;
     Supplier<String> getTex = null;
     String lastTex;
+    float maxWidth = -1.0;
 
     Label(String tex) { 
         this.setText(tex);
         this.lastTex = new String(tex);
+    }
+
+    Label(String tex, float maxWidth) { 
+        this.maxWidth = maxWidth;
+        this.setText(tex);
+        this.lastTex = new String(tex);
+    }
+
+    Label(Supplier<String> getTex, float maxWidth) {
+        this.maxWidth = maxWidth;
+        this.setText(getTex.get());
+        this.lastTex = new String(getTex.get());
+        this.getTex = getTex;
     }
 
     Label(Supplier<String> getTex) {
@@ -41,22 +55,23 @@ class Label implements ScreenSpaceElement {
 
     PVector dimensions() {
         if (getTex != null) setText(getTex.get());
+        float h = (maxWidth > 0) ? icon.getIconHeight()
+                         : icon.getIconHeight() - icon.getIconDepth();
         return new PVector(
             // "Unterlängen" (eng. descenders) wie z.B. in 'g', 'y', 'p', 'j', zählen nicht
             // zu den Dimensionen.
-            this.icon.getIconWidth(), this.icon.getIconHeight() - icon.getIconDepth()
+            this.icon.getIconWidth(), h
         );
     }
 
     void drawToScreen(Camera camera, Rectangle bounds) {
         if (getTex != null) setText(getTex.get());
-        float baseline = bounds.position.y + bounds.size.y;
-        camera.latexScreen(this.icon, bounds.position.x, baseline + this.icon.getIconDepth());
+        camera.latexScreen(this.icon, bounds.position.x, bounds.position.y + this.icon.getIconHeight());
     }
 
     void setText(String tex) {
         if (tex.equals(lastTex)) return;
-        this.icon = latexIcon(tex, THEME_LABEL_SIZE);
+        this.icon = (maxWidth <= 0.0) ? latexIcon(tex, THEME_LABEL_SIZE) : latexIcon(tex, THEME_LABEL_SIZE, maxWidth);
         this.lastTex = tex;
     }
 }
@@ -246,6 +261,61 @@ class Toggle implements ScreenSpaceElement {
 
     boolean handleMouse(PVector position, Rectangle bounds) {
         set(!state);
+        return true;
+    }
+}
+
+class Button implements ScreenSpaceElement {
+    final PVector PADDING = new PVector(10, 4);
+    final float   MIN_WIDTH = 34;
+    final float   HEIGHT    = 22;
+
+    Label label;
+    float animation = 0.0;   // 1.0 direkt nach dem Klick, klingt auf 0.0 ab
+    Runnable onPress;
+
+    Button(String tex, Runnable onPress) {
+        this.label = new Label(tex);
+        this.onPress = onPress;
+    }
+
+    PVector dimensions() {
+        PVector text = label.dimensions();
+        return new PVector(
+            max(MIN_WIDTH, text.x + 2 * PADDING.x),
+            max(HEIGHT,    text.y + 2 * PADDING.y)
+        );
+    }
+
+    void animate() {
+        animation *= 0.85;
+        if (animation < 0.001) animation = 0.0;
+    }
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        animate();
+
+        float x = bounds.position.x, y = bounds.position.y;
+        float w = bounds.size.x,     h = bounds.size.y;
+
+        push();
+        stroke(THEME_TOGGLE_STROKE);
+        strokeWeight(THEME_TOGGLE_STROKE_WEIGHT);
+        fill(lerpColor(THEME_BUTTON_FILL, THEME_BUTTON_FILL_PRESSED, animation));
+        rect(x, y, w, h, h / 2);
+        pop();
+
+        // Text mittig im Knopf
+        PVector text = label.dimensions();
+        label.drawToScreen(camera, new Rectangle(
+            new PVector(x + (w - text.x) / 2, y + (h - text.y) / 2),
+            text
+        ));
+    }
+
+    boolean handleMouse(PVector position, Rectangle bounds) {
+        animation = 1.0;
+        if (onPress != null) onPress.run();
         return true;
     }
 }
@@ -729,5 +799,149 @@ class Diagram implements ScreenSpaceElement {
 
         hint(DISABLE_STROKE_PURE);
         pop();
+    }
+}
+
+class TutorialPanel implements ScreenSpaceElement {
+    Button next = new Button("\\text{Next}", () -> next());
+    Button prev = new Button("\\text{Previous}", () -> prev());
+    Button skip = new Button("\\text{Skip}", () -> close());   // bricht das Tutorial jederzeit ab (alternativ Esc)
+
+    ScreenSpaceElement[] steps = new ScreenSpaceElement[] {
+        // 1) Willkommen
+        new Rows(
+            new Label("\\underline{\\text{Welcome}}"),
+            new Label("\\text{This is a sandbox for mechanical oscillations. Bodies hang on threads or springs, and the program works out the forces and moves them. You see the world from the side, and 1 grid unit is 1 m.}", 250),
+            new Label("\\rightarrow\\text{Press Space to start the simulation.}")
+        ),
+        // 2) Start, Pause, Reset
+        new Rows(
+            new Label("\\underline{\\text{Start, pause, reset}}"),
+            new Label("\\textbf{Space}\\text{: start / pause}"),
+            new Label("\\textbf{Enter}\\text{: one tiny step while paused}"),
+            new Label("\\textbf{R}\\text{: back to the starting state}"),
+            new Label("\\rightarrow\\text{Pause, then press R.}")
+        ),
+        // 3) Kamera
+        new Rows(
+            new Label("\\underline{\\text{Moving around}}"),
+            new Label("\\text{Drag empty space to move the view.}"),
+            new Label("\\text{Use the mouse wheel to zoom.}")
+        ),
+        // 4) Szenarien
+        new Rows(
+            new Label("\\underline{\\text{Scenarios}}"),
+            new Label("\\text{The number keys load ready-made experiments:}", 250),
+            new Columns(
+                new Rows(
+                    new Label("\\textbf{1}\\;\\text{Cradle (Newton)}"),
+                    new Label("\\textbf{2}\\;\\text{Simple pendulum}"),
+                    new Label("\\textbf{3}\\;\\text{Double pendulum}"),
+                    new Label("\\textbf{4}\\;\\text{Elastic pendulum}"),
+                    new Label("\\textbf{5}\\;\\text{Coupled pendulums}")
+                ),
+                new Rows(
+                    new Label("\\textbf{6}\\;\\text{Spring oscillator}"),
+                    new Label("\\textbf{7}\\;\\text{Chain}"),
+                    new Label("\\textbf{8}\\;\\text{Unequal masses}"),
+                    new Label("\\textbf{9}\\;\\text{Three springs}"),
+                    new Label("\\textbf{0}\\;\\text{Floor and slope}")
+                )
+            ),
+            new Label("\\rightarrow\\text{Press 2.}")
+        ),
+        // 5) Körper greifen
+        new Rows(
+            new Label("\\underline{\\text{Grabbing a body}}"),
+            new Label("\\text{While the simulation runs, you can drag a body with the mouse. A hand force }F_H\\text{ pulls it towards the mouse.}", 250),
+            new Label("\\rightarrow\\text{Pull the pendulum aside and let go.}")
+        ),
+        // 6) Vektoren
+        new Rows(
+            new Label("\\underline{\\text{Showing vectors}}"),
+            new Label("\\textbf{Force}\\text{: every force on its own}"),
+            new Label("F_g\\text{ weight, }F_D\\text{ thread or spring, }F_L\\text{ drag, }F_H\\text{ hand}", 250),
+            new Label("\\textbf{Velocity}\\text{: }\\vec v"),
+            new Label("\\textbf{Acceleration}\\text{: }\\vec a"),
+            new Label("\\rightarrow\\text{Turn on Force and Velocity and watch the turning points.}", 250)
+        ),
+        // 7) Umgebung
+        new Rows(
+            new Label("\\underline{\\text{Changing the environment}}"),
+            new Label("\\textbf{Gravity}\\text{ turns gravity on or off. The field next to it sets }g\\text{: Enter applies, Esc cancels.}", 250),
+            new Label("\\textbf{Drag}\\text{ turns on air resistance.}"),
+            new Label("\\rightarrow\\text{Set }g = 1.62\\text{ (Moon) and compare.}")
+        ),
+        // 8) Energiediagramm
+        new Rows(
+            new Label("\\underline{\\text{Energy diagram}}"),
+            new Label("\\text{The panel at the bottom right plots }E_\\text{kin}, E_\\text{pot}, E_\\text{spann}\\text{ and the total }E_\\text{ges}\\text{ over time.}", 250),
+            new Label("\\rightarrow\\text{Watch }E_\\text{kin}\\text{ and }E_\\text{pot}\\text{ trade places while }E_\\text{ges}\\text{ stays flat. Then turn on Drag.}", 250)
+        ),
+        // 9) Inspektor
+        new Rows(
+            new Label("\\underline{\\text{Inspector}}"),
+            new Label("\\text{Click a body: edit }m\\text{ and }r\\text{, read the period }T\\text{ and see energy and velocity graphs.}", 250),
+            new Label("\\text{Click a spring: }k, l_0, \\Delta l, E_\\text{spann}\\text{. A thread only shows }l_0\\text{.}", 250),
+            new Label("\\textbf{Esc}\\text{ closes the inspector.}"),
+            new Label("\\rightarrow\\text{Change the mass. Does }T\\text{ change?}")
+        ),
+        // 10) Editor
+        new Rows(
+            new Label("\\underline{\\text{Editor}}"),
+            new Label("\\textbf{Tab}\\text{ opens the editor. The simulation pauses and a grid appears.}", 250),
+            new Label("\\text{Drag: move a body (snaps to the grid, Shift = free)}", 250),
+            new Label("\\text{Alt + drag: move a pendulum along its circle and show }\\varphi", 250),
+            new Label("\\text{Drag the tip of }\\vec v_0\\text{ to set a starting velocity.}", 250),
+            new Label("\\textbf{Backspace}\\text{ deletes the selected body.}"),
+            new Label("\\text{Closing the editor saves the layout for R.}", 250),
+            new Label("\\rightarrow\\text{Set the pendulum to }10^\\circ\\text{ and measure }T\\text{.}")
+        ),
+        // 11) Ende
+        new Rows(
+            new Label("\\underline{\\text{All set}}"),
+            new Label("\\text{Explore the other scenarios. Next closes the tutorial.}", 250)
+        ),
+    };
+
+    int current = 0;
+    ScreenSpaceElement panel = build(steps[current]);
+
+    void drawToScreen(Camera camera, Rectangle bounds) {
+        panel.drawToScreen(camera, bounds);
+    }
+
+    boolean handleMouse(PVector position, Rectangle bounds) {
+        return panel.handleMouse(position, bounds);
+    }
+
+    PVector dimensions() {
+        return panel.dimensions();
+    }
+
+    ScreenSpaceElement build(ScreenSpaceElement state) {
+        return new Panel(new Rows(
+            state,
+            new Columns(prev, next, skip)
+        ));
+    }
+
+    void next() {
+        if (current + 1 >= steps.length) {   // letzter Schritt: Tutorial beenden
+            close();
+            return;
+        }
+        current += 1;
+        panel = build(steps[current]);
+    }
+
+    void prev() {
+        if (current - 1 < 0) return;   // erster Schritt: es gibt nichts davor
+        current -= 1;
+        panel = build(steps[current]);
+    }
+
+    void close() {
+        tutorialOverlay.active = false;
     }
 }
