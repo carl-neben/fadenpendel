@@ -206,6 +206,8 @@ class TripleSpring extends Scenario {
 //    - Die Dämpfung wird von Hand gesetzt (Spring-Konstruktor setzt sie nur
 //      für steife Fäden), damit das Netz nach dem Aufprall zur Ruhe kommt.
 //    - Gesamtbreite 12,8 m, passt ins Bild (sichtbar: x in [-12.8, 12.8]).
+
+//Gerade nicht auswählbar da schon alle Tasten mit anderen Szenarios belegt sind
 class Trampolin extends Scenario {
   void tie(Body a, Body b, float stiffness, float restLength, float zeta) {
     Spring s = spring(stiffness, a, b);
