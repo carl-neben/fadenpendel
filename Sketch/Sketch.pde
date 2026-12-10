@@ -389,12 +389,10 @@ void keyPressed() {
   if (key == 'r') loadEnvironment(initial.copy());
 
   //Szenario wechseln (siehe Sketch/Scenarios.pde)
-  if (key >= '0' && key <= '9') {
-    Environment scenario = createScenario(key - '0');
-    if (scenario != null) {
-      loadEnvironment(scenario);
-      initial = env.copy();
-    }
+  Environment scenario = createScenario(key);
+  if (scenario != null) {
+    loadEnvironment(scenario);
+    initial = env.copy();
   }
 
   //Einzelne Zeitschritte machen

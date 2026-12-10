@@ -168,6 +168,6 @@ class Display {
         // Tastaturbefehle zur Steuerung des Simulationsablaufs anzeigen.
         text("[Space] to pause", 30, height - 30);  // Leertaste: Simulation pausieren.
         text("[Enter] to step", 30, height - 45);   // Enter: Einen Simulationsschritt ausführen.
-        text("[0-9] scenario", 30, height - 60);    // Zahlentasten: Szenario auswählen.
+        text("[0-9 ; A-L] scenario", 30, height - 60);    // Zahlentasten: Szenario auswählen.
     }
 }
