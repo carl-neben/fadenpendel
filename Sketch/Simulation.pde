@@ -1,5 +1,5 @@
 //Die Simulations File macht eigentlich die Gesamte Physik,
-//auf den ticks sind alle Physikalischen berehcnungen basiert
+//auf den ticks sind alle Physikalischen berechnungen basiert
 
 //Runtime Funktion für die Physik
 void tick(float dt) {
