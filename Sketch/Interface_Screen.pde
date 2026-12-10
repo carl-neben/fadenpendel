@@ -1,3 +1,6 @@
+//Die Interface_Screen Datei Definiert alle Elemente
+//der Screen Based UI für das Gesamte Programm
+
 import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -225,6 +228,7 @@ class Toggle implements ScreenSpaceElement {
         return new PVector(WIDTH, HEIGHT);
     }
 
+    // Bewegt `animation` jeden Frame ein Stück (25 %) zum Zielwert: weiches Ausgleiten.
     void animate() {
         float target = state ? 1.0 : 0.0;
         animation += (target - animation) * 0.25;
@@ -526,6 +530,7 @@ class Diagram implements ScreenSpaceElement {
         return c;
     }
 
+    // Fügt einen Messpunkt (x = Zeit, y = Wert) hinzu; älteste Punkte fallen heraus.
     void add(String ident, PVector data) {
         if (this.datas.get(ident) == null) this.addData(ident);
         Deque<PVector> deque = this.datas.get(ident);
@@ -731,6 +736,9 @@ class Diagram implements ScreenSpaceElement {
         endShape();
     }
 
+    // Ablauf: y-Bereich bestimmen und weich nachziehen -> Hilfslinien und Randbreiten
+    // berechnen -> Zeichenfläche (plot) anlegen -> Raster, Zeitachse, Linien (geclippt),
+    // Beschriftungen am Linienende.
     void drawToScreen(Camera camera, Rectangle bounds) {
         push();
 

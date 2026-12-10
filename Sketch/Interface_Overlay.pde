@@ -1,7 +1,12 @@
+//Das Interface ist aufgeteilt in World Space und ScreenSpace, hier nur definition wie etwas gemalt wird,
+//werte werden in den Unterklassen Interface_Screen und Interface_World geschrieben
+
+//WorldSpaceOverlay sind alle dinge die an die Simulation gekoppelt sind wie z.b die Kraftpfeile
 class WorldSpaceOverlay {
     ArrayList<WorldSpaceElement> elements   = new ArrayList();
     boolean active                          = true;
 
+    //Werden gemahlt wenn die Camera aktiv ist um mit dem Zoom und der Verschiebung gemahlt zu werden
     void draw(Camera camera) {
         if (!this.active) return;
         camera.entered(() -> {
@@ -11,6 +16,7 @@ class WorldSpaceOverlay {
         });
     }
 
+    // Berücksichtigung der Maus
     boolean handleMouse(PVector worldPosition, Camera camera) {
         if (!active) return false;
         for (WorldSpaceElement e : this.elements) {
@@ -20,7 +26,9 @@ class WorldSpaceOverlay {
     }
 }
 
+//ScreenSpaceOverlay sind dinge die zur direkten User UI gehören wie die Schalter oder das Energie Diagramm
 class ScreenSpaceOverlay {
+    //Definition eines Eintrags
     class Entry {
         ScreenSpaceElement element;
         PVector anchor, pivot, offset;
@@ -30,6 +38,7 @@ class ScreenSpaceOverlay {
     ArrayList<Entry> entries                = new ArrayList();
     boolean active                          = true;
 
+    //Einfügen eines Neuen eintrags
     public Entry add(ScreenSpaceElement element, PVector anchor, PVector pivot, PVector offset) {
         Entry entry     = new Entry();
         entry.element   = element;
@@ -51,6 +60,7 @@ class ScreenSpaceOverlay {
         return entry;
     }
 
+    //Funktion zum entfernen von UI Elementen
     public void remove(ScreenSpaceElement element) {
         entries.removeIf(e -> e.element == element);
     }
@@ -71,6 +81,7 @@ class ScreenSpaceOverlay {
         }
     }
 
+    //Funktion zum malen der Einträge
     void drawToScreen(Camera camera) {
         if (!active) return;
         layout();
@@ -80,6 +91,7 @@ class ScreenSpaceOverlay {
         }
     }
 
+    //Berücksichtigung der Maus
     boolean handleMouse(PVector position) {
         if (!active) return false;
         for (Entry e : this.entries) {
