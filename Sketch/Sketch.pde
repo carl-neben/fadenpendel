@@ -31,7 +31,7 @@ Toggle btnEnergy = new Toggle(true);
 
 Toggle btnEditor = new Toggle();
 
-Toggle btnDrag = new Toggle();
+Toggle btnDrag = new Toggle(true);
 Toggle btnGravity = new Toggle(true);
 NumberField inpGravity = new NumberField(9.81);
 
