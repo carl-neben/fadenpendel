@@ -831,24 +831,32 @@ class TutorialPanel implements ScreenSpaceElement {
         // 4) Szenarien
         new Rows(
             new Label("\\underline{\\text{Scenarios}}"),
-            new Label("\\text{The number keys load ready-made experiments:}", 250),
+            new Label("\\text{The number and letter keys load ready-made experiments:}", 250),
             new Columns(
                 new Rows(
-                    new Label("\\textbf{1}\\;\\text{Cradle (Newton)}"),
-                    new Label("\\textbf{2}\\;\\text{Simple pendulum}"),
-                    new Label("\\textbf{3}\\;\\text{Double pendulum}"),
+                    new Label("\\textbf{1}\\;\\text{Simple pendulum}"),
+                    new Label("\\textbf{2}\\;\\text{Spring oscillator}"),
+                    new Label("\\textbf{3}\\;\\text{Three springs}"),
                     new Label("\\textbf{4}\\;\\text{Elastic pendulum}"),
-                    new Label("\\textbf{5}\\;\\text{Coupled pendulums}")
+                    new Label("\\textbf{5}\\;\\text{Double pendulum}"),
+                    new Label("\\textbf{6}\\;\\text{Newton's cradle}"),
+                    new Label("\\textbf{7}\\;\\text{Chain}"),
+                    new Label("\\textbf{8}\\;\\text{Unequal collision}"),
+                    new Label("\\textbf{9}\\;\\text{Coupled pendulums}"),
+                    new Label("\\textbf{0}\\;\\text{Ground}")
                 ),
                 new Rows(
-                    new Label("\\textbf{6}\\;\\text{Spring oscillator}"),
-                    new Label("\\textbf{7}\\;\\text{Chain}"),
-                    new Label("\\textbf{8}\\;\\text{Unequal masses}"),
-                    new Label("\\textbf{9}\\;\\text{Three springs}"),
-                    new Label("\\textbf{0}\\;\\text{Floor and slope}")
+                    new Label("\\textbf{A}\\;\\text{Triple pendulum}"),
+                    new Label("\\textbf{S}\\;\\text{Pendulum wave}"),
+                    new Label("\\textbf{D}\\;\\text{Pendulum chain}"),
+                    new Label("\\textbf{F}\\;\\text{Spring chain}"),
+                    new Label("\\textbf{G}\\;\\text{Spring network}"),
+                    new Label("\\textbf{H}\\;\\text{Resonance pendulum}"),
+                    new Label("\\textbf{J}\\;\\text{Graded cradle}"),
+                    new Label("\\textbf{K}\\;\\text{Elastic double pendulum}"),
+                    new Label("\\textbf{L}\\;\\text{Trampoline}")
                 )
-            ),
-            new Label("\\rightarrow\\text{Press 2.}")
+            )
         ),
         // 5) Körper greifen
         new Rows(
